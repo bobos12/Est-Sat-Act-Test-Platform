@@ -29,7 +29,31 @@ export const INLINE_TOKEN = /(\\\$|\$\$(?:\\\$|[^$])+\$\$|\$(?:\\\$|[^$\n])+\$|\
  * It is rendered as math as a whole, and the watermark leaves it alone.
  */
 export function isBareMath(text: string) {
-  return text.length <= 200 && !text.replace(/\\\$/g, "").includes("$") && /\\[a-zA-Z]+|\^|_\{/.test(text) && !/\[\[\d/.test(text);
+  if (text.length > 200 || text.replace(/\\\$/g, "").includes("$") || /\[\[\d/.test(text)) return false;
+  if (!/\\[a-zA-Z]+|\^|_\{/.test(text)) return false;
+  // Real words outside \text{…} mean it's a sentence, not a formula.
+  const prose = text.replace(/\\text\{[^}]*\}/g, " ").replace(/\\[a-zA-Z]+/g, " ");
+  return !/[A-Za-z]{4,}/.test(prose);
+}
+
+/**
+ * Repairs common slips in AI-imported text before it is shown:
+ * - double-escaped LaTeX ("\\sqrt", which LaTeX reads as a line break + "sqrt", and "\\$") loses the extra backslash;
+ * - a literal "\n" used as a line break becomes a real one (\neq, \nu, \nabla… are left alone);
+ * - LaTeX left outside $…$ next to words ("17\pi squared units", "\rightarrow") is wrapped as math.
+ */
+export function cleanText(text: string) {
+  const t = text.replace(/\\\\(?=[a-zA-Z$])/g, "\\").replace(/\\n(?![a-z])/g, "\n");
+  if (isBareMath(t)) return t;
+  return t
+    .split(INLINE_TOKEN)
+    .map((part, i) => (i % 2 === 1 ? part : wrapLooseMath(part)))
+    .join("");
+}
+
+/** Wraps runs of words that contain a LaTeX command (and no $) in $…$, leaving the plain words around them. */
+function wrapLooseMath(plain: string) {
+  return plain.replace(/(^|\s)([^\s$]*\\[a-zA-Z]+[^\s$]*(?:[ \t]+[^\s$]*\\[a-zA-Z]+[^\s$]*)*)/g, (_, pre: string, math: string) => `${pre}$${math}$`);
 }
 
 export function plainText(content: RichContent | null | undefined, max = 160): string {

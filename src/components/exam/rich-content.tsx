@@ -3,7 +3,7 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import "@fontsource-variable/source-serif-4/opsz.css";
 import { Fragment, type ReactNode } from "react";
-import { INLINE_TOKEN as TOKEN, isBareMath, mediaSrc, type Block, type RichContent } from "@/lib/content";
+import { INLINE_TOKEN as TOKEN, cleanText, isBareMath, mediaSrc, type Block, type RichContent } from "@/lib/content";
 import { cn } from "@/lib/utils";
 
 /**
@@ -17,7 +17,8 @@ function renderMath(latex: string, displayMode: boolean) {
 
 type InlineOptions = { activeMarker?: number | null; onMarker?: (n: number) => void };
 
-export function InlineText({ text, options }: { text: string; options?: InlineOptions }) {
+export function InlineText({ text: raw, options }: { text: string; options?: InlineOptions }) {
+  const text = cleanText(raw);
   if (isBareMath(text)) return <span dangerouslySetInnerHTML={{ __html: renderMath(text, false) }} />;
   const parts = text.split(TOKEN).filter((p) => p !== "");
   return (
@@ -53,7 +54,17 @@ export function InlineText({ text, options }: { text: string; options?: InlineOp
             </span>
           );
         }
-        return <Fragment key={i}>{part}</Fragment>;
+        // Line breaks inside plain text (e.g. data listed above a question).
+        return (
+          <Fragment key={i}>
+            {part.split("\n").map((line, j) => (
+              <Fragment key={j}>
+                {j > 0 ? <br /> : null}
+                {line}
+              </Fragment>
+            ))}
+          </Fragment>
+        );
       })}
     </>
   );
@@ -74,7 +85,7 @@ function BlockView({ block, options }: { block: Block; options?: InlineOptions }
         </h3>
       );
     case "math":
-      return <div className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: renderMath(block.latex, true) }} />;
+      return <div className="overflow-x-auto py-1" dangerouslySetInnerHTML={{ __html: renderMath(block.latex.replace(/\\\\(?=[a-zA-Z])/g, "\\"), true) }} />;
     case "image":
       return (
         <figure>
