@@ -119,7 +119,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* ---------------- Header ---------------- */}
-      <section className="dash-rise relative overflow-hidden rounded-[28px] bg-ink-950 px-6 py-8 text-paper sm:px-10 sm:py-10">
+      <section className="dash-rise relative overflow-hidden rounded-[28px] bg-ink-950 px-5 py-7 text-paper sm:px-10 sm:py-10">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="dash-float absolute -right-16 -top-24 h-72 w-72 rounded-full bg-mark-500/35 blur-3xl" />
           <div className="dash-float absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-sky/20 blur-3xl [animation-delay:-5s]" />
@@ -130,7 +130,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky">Exam library</p>
             <h1 className="mt-2 font-display text-4xl leading-[1.05] sm:text-5xl">Pick your next exam.</h1>
             <p className="mt-3 max-w-md text-[0.9375rem] text-ink-300">Real timed mocks for EST, SAT and ACT, scored out of 800 with an explanation for every answer.</p>
-            <dl className="mt-6 flex flex-wrap gap-x-7 gap-y-2 text-sm">
+            <dl className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm sm:gap-x-7">
               <div><dt className="sr-only">Exams</dt><dd><b className="font-display text-2xl text-paper">{exams.length}</b> <span className="text-ink-400">exams</span></dd></div>
               <div><dt className="sr-only">Free</dt><dd><b className="font-display text-2xl text-paper">{free}</b> <span className="text-ink-400">free</span></dd></div>
               <div><dt className="sr-only">Questions</dt><dd><b className="font-display text-2xl text-paper">{questions.toLocaleString("en")}</b> <span className="text-ink-400">questions</span></dd></div>
@@ -147,7 +147,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
               defaultValue={f.q}
               placeholder="Search exams, e.g. Math May 2026"
               aria-label="Search exams"
-              className="h-14 w-full rounded-2xl bg-white pl-11 pr-28 text-[0.9375rem] text-ink-950 shadow-xl outline-none ring-2 ring-transparent placeholder:text-ink-400 focus:ring-mark-500"
+              className="h-14 w-full rounded-2xl bg-white pl-11 pr-24 sm:pr-28 text-[0.9375rem] text-ink-950 shadow-xl outline-none ring-2 ring-transparent placeholder:text-ink-400 focus:ring-mark-500"
             />
             <button className="absolute right-2 top-2 h-10 rounded-xl bg-mark-500 px-4 text-sm font-semibold text-white hover:bg-mark-600">Search</button>
           </form>
@@ -164,7 +164,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
         >
           <span className={cn("text-xs font-semibold uppercase tracking-[0.12em]", !track ? "text-white/70" : "text-ink-500")}>Everything</span>
           <span className="mt-6 flex items-baseline justify-between">
-            <span className="font-display text-2xl">All tracks</span>
+            <span className="font-display text-xl sm:text-2xl">All tracks</span>
             <span className={cn("text-sm tabular", !track ? "text-white/80" : "text-ink-500")}>{exams.length}</span>
           </span>
         </Link>
@@ -180,14 +180,14 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
               style={css({ "--d": `${0.1 + i * 0.05}s` })}
             >
               <span className="flex items-start justify-between">
-                <Image src={t.logo.src} alt={`${t.name} logo`} width={t.logo.w} height={t.logo.h} className="h-9 w-auto mix-blend-multiply" loading="eager" />
+                <Image src={t.logo.src} alt={`${t.name} logo`} width={t.logo.w} height={t.logo.h} className="h-8 w-auto max-w-[70%] object-contain object-left mix-blend-multiply sm:h-9" loading="eager" />
                 {n ? (
                   <span className="rounded-full bg-success-50 px-2 py-0.5 text-[0.6875rem] font-bold text-success-700">{n} live</span>
                 ) : (
                   <span className="rounded-full bg-paper-2 px-2 py-0.5 text-[0.6875rem] font-semibold text-ink-500">Soon</span>
                 )}
               </span>
-              <span className="mt-4 text-sm text-ink-600">{t.format}</span>
+              <span className="mt-3 text-xs leading-snug text-ink-600 sm:mt-4 sm:text-sm">{t.format}</span>
             </Link>
           );
         })}
@@ -229,7 +229,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
               ...(Object.keys(difficultyLabel) as Difficulty[]).map((d) => ({ label: difficultyLabel[d], href: href({ difficulty: d }), on: f.difficulty === d })),
             ]}
           />
-          <div className="flex min-w-0 max-w-full items-center gap-2 text-sm sm:ml-auto">
+          <div className="flex w-full min-w-0 items-center gap-2 text-sm sm:ml-auto sm:w-auto">
             <span className="text-ink-500">Sort</span>
             <Segmented
               items={[
@@ -315,8 +315,8 @@ function ExamCard({
       <div className="relative h-20 overflow-hidden" style={{ background: `linear-gradient(135deg, ${tint}, color-mix(in srgb, ${tint} 55%, #000))` }}>
         <div aria-hidden className="absolute -right-6 -top-10 h-32 w-32 rounded-full bg-white/15 transition-transform duration-500 group-hover:scale-125" />
         <div aria-hidden className="absolute -bottom-12 left-10 h-24 w-24 rounded-full bg-white/10" />
-        <div className="relative flex items-start justify-between p-4">
-          <span className="rounded-full bg-white/15 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-white backdrop-blur">
+        <div className="relative flex items-start justify-between gap-2 p-4">
+          <span className="min-w-0 truncate rounded-full bg-white/15 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-white backdrop-blur">
             {subject?.test_family ?? "EST"} · {subject?.name.replace(/^(EST II?|SAT|ACT)\s*/, "") ?? ""}
           </span>
           {free ? (
@@ -329,7 +329,7 @@ function ExamCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <h2 className="font-display text-[1.375rem] leading-snug text-ink-950">{exam.title}</h2>
         {topic ? <p className="mt-1 text-sm text-ink-500">{topic}</p> : null}
         <div className="mt-4 flex flex-wrap gap-1.5 text-xs font-medium text-ink-600">

@@ -140,25 +140,25 @@ async function Dashboard() {
             style={{ backgroundImage: "linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)", backgroundSize: "32px 32px" }}
           />
         </div>
-        <div className="relative grid gap-8 p-6 sm:p-10 md:grid-cols-[1.25fr_1fr] md:items-center">
+        <div className="relative grid gap-6 p-5 sm:gap-8 sm:p-10 md:grid-cols-[1.25fr_1fr] md:items-center">
           <div>
             <p className="text-sm font-medium text-ink-300">{greeting},</p>
             <h1 className="mt-1 font-display text-4xl leading-[1.05] sm:text-5xl">
               {firstName} <span className="inline-block origin-[70%_70%] motion-safe:animate-[wave_2.2s_ease-in-out_1]">👋</span>
             </h1>
             <p className="mt-4 max-w-md text-[0.9375rem] leading-relaxed text-ink-300">{motivation}</p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap">
               {open[0] ? (
-                <Link href={`/exam/${open[0].id}`} className="dash-glow inline-flex h-12 items-center gap-2 rounded-xl bg-mark-500 px-5 font-semibold text-white transition hover:bg-mark-600">
+                <Link href={`/exam/${open[0].id}`} className="dash-glow inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-mark-500 px-5 font-semibold text-white transition hover:bg-mark-600">
                   Resume exam →
                 </Link>
               ) : (
-                <Link href={latest == null ? "/exams?access=free" : "/exams"} className="inline-flex h-12 items-center gap-2 rounded-xl bg-mark-500 px-5 font-semibold text-white transition hover:bg-mark-600">
+                <Link href={latest == null ? "/exams?access=free" : "/exams"} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-mark-500 px-5 font-semibold text-white transition hover:bg-mark-600">
                   {latest == null ? "Take your first exam →" : "Start a new exam →"}
                 </Link>
               )}
               {weakest ? (
-                <Link href="/practice" className="inline-flex h-12 items-center rounded-xl bg-white/10 px-5 font-semibold text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15">
+                <Link href="/practice" className="inline-flex h-12 items-center justify-center rounded-xl bg-white/10 px-5 font-semibold text-white ring-1 ring-inset ring-white/15 transition hover:bg-white/15">
                   Practise {weakest.topic.length > 26 ? "your weakest topic" : weakest.topic}
                 </Link>
               ) : null}
@@ -189,8 +189,8 @@ async function Dashboard() {
               className="dash-rise dash-lift flex items-center gap-3 rounded-2xl bg-white p-4 ring-2 ring-mark-500/60 sm:p-5"
               style={css({ "--d": `${0.1 + i * 0.06}s` })}
             >
-              <Link href={`/exam/${a.id}`} className="group flex min-w-0 flex-1 items-center gap-4">
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mark-50 text-mark-500">
+              <Link href={`/exam/${a.id}`} className="group flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
+              <span className="relative hidden h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-mark-50 min-[400px]:flex text-mark-500">
                 <span className="absolute inset-0 rounded-xl motion-safe:animate-ping bg-mark-500/10" />
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
                   <circle cx="12" cy="13" r="8" />
@@ -204,7 +204,7 @@ async function Dashboard() {
                   <TimeLeft deadline={a.deadline_at} serverNow={now} />
                 </span>
               </span>
-                <span className="rounded-full bg-ink-950 px-3.5 py-1.5 text-sm font-semibold text-paper transition group-hover:bg-mark-500">Resume</span>
+                <span className="shrink-0 rounded-full bg-ink-950 px-3.5 py-1.5 text-sm font-semibold text-paper transition group-hover:bg-mark-500">Resume</span>
               </Link>
               <CancelAttempt attemptId={a.id} title={a.exam?.title ?? "this exam"} />
             </div>
@@ -226,8 +226,8 @@ async function Dashboard() {
             className={cn("dash-rise dash-lift rounded-2xl bg-white p-4 ring-1 ring-line sm:p-5", i === 4 && "col-span-2 lg:col-span-1")}
             style={css({ "--d": `${0.12 + i * 0.06}s` })}
           >
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-500">{s.label}</p>
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-ink-500 sm:text-xs sm:tracking-[0.1em]">{s.label}</p>
               <span aria-hidden className="text-lg">{s.icon}</span>
             </div>
             <p className="mt-3 font-display text-3xl text-ink-950 sm:text-4xl">
@@ -266,7 +266,7 @@ async function Dashboard() {
               </span>
             ) : null}
           </div>
-          {trend.length ? <TrendChart points={trend} /> : <EmptyBlock text="Finish an exam to start your trend line." />}
+          {trend.length ? <><div className="hidden sm:block"><TrendChart points={trend} /></div><div className="sm:hidden"><TrendChart points={trend} W={340} H={230} /></div></> : <EmptyBlock text="Finish an exam to start your trend line." />}
         </div>
 
         <div className="dash-rise rounded-[24px] bg-white p-5 ring-1 ring-line sm:p-6" style={css({ "--d": ".32s" })}>
@@ -359,7 +359,7 @@ async function Dashboard() {
               const s = a.percent != null ? scaled(Number(a.percent)) : null;
               return (
                 <li key={a.id} className="dash-rise relative" style={css({ "--d": `${0.5 + Math.min(i, 10) * 0.05}s` })}>
-                  <Link href={isOpen ? `/exam/${a.id}` : `/results/${a.id}`} className="group flex items-center gap-4 rounded-2xl p-2 pr-3 transition hover:bg-paper">
+                  <Link href={isOpen ? `/exam/${a.id}` : `/results/${a.id}`} className="group flex items-center gap-3 rounded-2xl p-2 pr-2 sm:gap-4 sm:pr-3 transition hover:bg-paper">
                     <span
                       className={cn(
                         "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ring-4 ring-white",
@@ -402,7 +402,7 @@ async function Dashboard() {
               const s = a.percent != null ? scaled(Number(a.percent)) : null;
               return (
                 <li key={a.id} className="relative">
-                  <Link href={isOpen ? `/exam/${a.id}` : `/results/${a.id}`} className="group flex items-center gap-4 rounded-2xl p-2 pr-3 transition hover:bg-paper">
+                  <Link href={isOpen ? `/exam/${a.id}` : `/results/${a.id}`} className="group flex items-center gap-3 rounded-2xl p-2 pr-2 sm:gap-4 sm:pr-3 transition hover:bg-paper">
                     <span
                       className={cn(
                         "relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ring-4 ring-white",
@@ -437,7 +437,7 @@ async function Dashboard() {
           ) : null}
           </>
         ) : (
-          <div className="mt-6 flex flex-col items-center rounded-2xl bg-paper px-6 py-12 text-center">
+          <div className="mt-6 flex flex-col items-center rounded-2xl bg-paper px-5 py-10 sm:px-6 sm:py-12 text-center">
             <span className="text-5xl" aria-hidden>
               🚀
             </span>
@@ -516,9 +516,8 @@ function ScoreRing({ score, delta, best }: { score: number | null; delta: number
   );
 }
 
-function TrendChart({ points }: { points: { s: number; d: string; t: string }[] }) {
-  const W = 600;
-  const H = 210;
+function TrendChart({ points, W = 600, H = 210 }: { points: { s: number; d: string; t: string }[]; W?: number; H?: number }) {
+  const step = W < 400 ? 3 : 2;
   const pad = { l: 34, r: 14, t: 16, b: 28 };
   const x = (i: number) => (points.length === 1 ? (W - pad.l - pad.r) / 2 + pad.l : pad.l + (i * (W - pad.l - pad.r)) / (points.length - 1));
   const y = (s: number) => pad.t + ((800 - s) / 400) * (H - pad.t - pad.b);
@@ -558,7 +557,7 @@ function TrendChart({ points }: { points: { s: number; d: string; t: string }[] 
               {p.d}
             </text>
           </g>
-          {points.length <= 8 || i % 2 === 0 ? (
+          {points.length <= (W < 400 ? 5 : 8) || i % step === 0 || i === points.length - 1 ? (
             <text x={x(i)} y={H - 8} textAnchor="middle" fontSize="10.5" fill="#7A8499">
               {p.d}
             </text>

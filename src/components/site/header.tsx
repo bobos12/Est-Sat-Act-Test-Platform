@@ -18,7 +18,7 @@ const nav = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b border-line/70 bg-paper/90 backdrop-blur supports-[backdrop-filter]:bg-paper/75">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-5 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:gap-8 sm:px-6">
         <Link href="/" aria-label="TargetScore home" className="shrink-0">
           <Logo />
         </Link>
@@ -39,7 +39,7 @@ export function SiteHeader() {
           </Suspense>
         </div>
       </div>
-      <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-3 pb-2 md:hidden">
+      <nav aria-label="Main (mobile)" className="flex gap-1 overflow-x-auto px-3 pb-2 [scrollbar-width:none] md:hidden">
         {nav.map((item) => (
           <Link key={item.href} href={item.href} className="shrink-0 rounded-full px-3 py-1.5 text-sm text-ink-600 hover:bg-paper-2">
             {item.label}
@@ -75,7 +75,7 @@ async function AccountActions() {
         My exams
       </ButtonLink>
       <form action={signOut}>
-        <button type="submit" className="px-2 text-sm text-ink-500 hover:text-ink-950">
+        <button type="submit" className="whitespace-nowrap px-1.5 text-sm text-ink-500 hover:text-ink-950 sm:px-2">
           Sign out
         </button>
       </form>

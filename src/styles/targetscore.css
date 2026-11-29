@@ -56,7 +56,8 @@ html{scroll-behavior:smooth}
 .nav-links a:hover{background:var(--bg);color:var(--ink)}
 .nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
 .nav-right .login{font-weight:600;font-size:15px;padding:8px 12px}
-@media (max-width:900px){.nav-links,.nav-right .login{display:none}}
+@media (max-width:900px){.nav-links,.nav-right .login{display:none}.sh details.mnav{display:block}}
+@media (max-width:380px){.nav-right>.btn-sm{display:none}}
 
 /* hero */
 .hero{position:relative;padding:64px 0 130px;overflow:hidden;background:linear-gradient(180deg,#fff 0%,var(--bg) 100%)}
@@ -515,7 +516,8 @@ html{scroll-behavior:smooth}
   /* hero: centred, compact */
   .hero{padding:28px 0 56px}
   .hero .wrap{gap:34px;text-align:center}
-  .pill{font-size:12.5px;max-width:100%}
+  .pill{font-size:12.5px;max-width:100%;gap:8px;padding-right:12px;white-space:nowrap}
+  .pill b{font-size:10.5px;padding:3px 8px}
   .hero h1{font-size:clamp(38px,11.4vw,48px);margin:18px 0 16px}
   .lede{font-size:16.5px;margin-inline:auto}
   .ctas{justify-content:center;margin-top:22px;gap:10px}
@@ -568,9 +570,18 @@ html{scroll-behavior:smooth}
   .results-grid{gap:22px}
   .report{padding:18px}
   .score-row{flex-wrap:nowrap;gap:12px}
-  .score-row .score-big{font-size:58px}
-  .score-row .score-ring{width:58px;height:58px;flex:none}
-  .points{gap:4px}
+  .score-row .score-big{font-size:50px;flex:none}
+  .score-row>div:nth-child(2){min-width:0;flex:1}
+  .score-row .t{font-size:15px;line-height:1.3}
+  .score-row .s{font-size:11px}
+  .score-row .score-ring{width:54px;height:54px;flex:none}
+  .bar-l{font-size:14px}
+  .next{padding:12px;gap:12px}
+  .next b{font-size:14.5px}
+  .next span{font-size:13px}
+  .points{gap:18px}
+  .point{grid-template-columns:34px 1fr;gap:12px}
+  .point .n{font-size:32px}
   .point h4{font-size:17px}
   .point p{font-size:14.5px}
 
@@ -629,6 +640,7 @@ html{scroll-behavior:smooth}
 .note-head{right:2%;top:-92px;width:156px;font-size:21px;padding:20px 12px 8px}
 
 .unlock-wrap{margin-top:22px}
+@media (max-width:420px){.pill-x{display:none}}
 
 /* Discounted plans: hot badge, red strike, "you save" pill */
 .plan .save.hot{background:linear-gradient(135deg,#ff7a18,#e8233a);font-size:12.5px;padding:6px 11px;box-shadow:0 8px 18px -8px rgba(232,35,58,.75);animation:hot-pulse 2.4s ease-in-out infinite}

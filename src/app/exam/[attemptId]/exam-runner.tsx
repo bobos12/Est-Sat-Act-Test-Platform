@@ -10,6 +10,7 @@ import { saveAnswer, submitAttempt } from "../actions";
 import { SelectionToolbar, SplitHandle, ToolsMenu, useHighlights, useStored } from "./tools";
 import { BoardToolbar, DrawLayer, INK, type BoardSettings, type Shape } from "./board";
 import { paperFont } from "../fonts";
+import { DesmosPanel, ReferenceSheet } from "./calculator";
 
 type QState = { option: string | null; response?: string | null; flagged: boolean };
 const isAnswered = (s?: QState) => Boolean(s?.option || s?.response?.trim());
@@ -249,7 +250,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
       }
       if (confirmOpen || navOpen || boardOnRef.current || e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (target && /input|textarea|select/i.test(target.tagName)) return;
+      if (target && (/input|textarea|select/i.test(target.tagName) || target.closest("[data-calc]"))) return;
       if (e.key === "ArrowRight") next();
       else if (e.key === "ArrowLeft") go(index - 1);
       else if (e.key.toLowerCase() === "f") update(current.id, { flagged: !currentState.flagged });
@@ -285,6 +286,10 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
     [current.stimulus_id, questions],
   );
   const stacked = payload.exam.subject.code === "est1-literacy" && groupQuestions.length > 1;
+  // SAT Math: Bluebook's Desmos calculator and reference sheet.
+  const satMath = payload.exam.subject.code === "sat-math";
+  const [calcOpen, setCalcOpen] = useState(false);
+  const [refOpen, setRefOpen] = useState(false);
   const questionBlocks = useRef<Record<string, HTMLDivElement | null>>({});
   const pickedByClick = useRef(false);
 
@@ -365,6 +370,12 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
   return (
     <div className={cn("flex h-dvh flex-col bg-paper", paper && `paper ${paperFont.variable}`)}>
       {drawing ? null : <SelectionToolbar onApply={hl.apply} />}
+      {satMath ? (
+        <>
+          <DesmosPanel attemptId={attemptId} open={calcOpen} onClose={() => setCalcOpen(false)} />
+          <ReferenceSheet open={refOpen} onClose={() => setRefOpen(false)} />
+        </>
+      ) : null}
       {boardOn ? (
         <BoardToolbar
           settings={board}
@@ -391,7 +402,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
         />
       ) : null}
       {/* Top bar */}
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white px-3 sm:px-5">
+      <header className="flex h-14 shrink-0 items-center gap-1.5 border-b sm:gap-3 border-line bg-white px-3 sm:px-5">
         <button
           type="button"
           onClick={() => setLeaveOpen(true)}
@@ -409,12 +420,40 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
             {payload.sections.length > 1 && section ? ` · ${section.title}` : ""}
           </p>
         </div>
+        {satMath ? (
+          <>
+            <button
+              type="button"
+              onClick={() => setCalcOpen((o) => !o)}
+              aria-pressed={calcOpen}
+              className={cn(
+                "flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 text-sm sm:px-3 font-medium ring-1 ring-inset transition",
+                calcOpen ? "bg-ink-950 text-white ring-ink-950" : "ring-line-strong hover:bg-paper-2",
+              )}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4" /></svg>
+              <span className="hidden sm:inline">Calculator</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setRefOpen((o) => !o)}
+              aria-pressed={refOpen}
+              className={cn(
+                "flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 text-sm sm:px-3 font-medium ring-1 ring-inset transition",
+                refOpen ? "bg-ink-950 text-white ring-ink-950" : "ring-line-strong hover:bg-paper-2",
+              )}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 4h12l4 4v12H4z" /><path d="M8 10h3M9.5 8.5v3M13 10h3M8 15l3 3M11 15l-3 3M13 16.5h3" /></svg>
+              <span className="hidden sm:inline">Reference</span>
+            </button>
+          </>
+        ) : null}
         <button
           type="button"
           onClick={() => setBoardOn((b) => !b)}
           aria-pressed={boardOn}
           className={cn(
-            "flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-3 text-sm font-medium ring-1 ring-inset transition",
+            "flex h-9 items-center gap-1.5 rounded-[var(--radius-md)] px-2.5 text-sm sm:px-3 font-medium ring-1 ring-inset transition",
             boardOn ? "bg-mark-500 text-white ring-mark-500" : "ring-line-strong hover:bg-paper-2",
           )}
         >
@@ -436,7 +475,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
           aria-live={criticalTime ? "assertive" : "off"}
           aria-label={`Time remaining ${formatClock(remaining)}`}
           className={cn(
-            "tabular rounded-[var(--radius-sm)] px-3 py-1.5 text-[0.9375rem] font-semibold",
+            "tabular shrink-0 rounded-[var(--radius-sm)] px-2 py-1.5 text-sm sm:px-3 sm:text-[0.9375rem] font-semibold",
             criticalTime ? "bg-mark-500 text-white" : lowTime ? "bg-warning-50 text-warning-700" : "bg-paper-2 text-ink-950",
           )}
         >
@@ -865,7 +904,7 @@ function ResponseInput({ value, onChange, disabled }: { value: string; onChange:
           onChange(v.slice(0, v.startsWith("-") ? 6 : 5));
         }}
         placeholder="e.g. 3.5 or 7/2"
-        className="mt-2 block h-14 w-48 rounded-[var(--radius-md)] bg-white px-4 font-reading text-2xl tabular ring-1 ring-inset ring-line-strong outline-none focus:ring-2 focus:ring-ink-950 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 block h-14 w-full max-w-48 rounded-[var(--radius-md)] bg-white px-4 font-reading text-2xl tabular ring-1 ring-inset ring-line-strong outline-none focus:ring-2 focus:ring-ink-950 disabled:cursor-not-allowed disabled:opacity-60"
       />
       <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-relaxed text-ink-600">
         <li>Up to 5 characters for a positive answer, 6 for a negative one (the minus sign counts).</li>
@@ -931,7 +970,7 @@ function ModuleIntro({
         <p className="mt-8 text-sm font-semibold uppercase tracking-[0.14em] text-mark-500">
           {label} of {sections.length}
         </p>
-        <h2 className="mt-3 font-display text-5xl leading-tight text-ink-950">
+        <h2 className="mt-3 font-display text-4xl leading-tight text-ink-950 sm:text-5xl">
           {section.title && section.title !== label ? section.title : prev ? "Next module" : "Let's begin"}
         </h2>
 
@@ -1164,7 +1203,7 @@ function SubmitDialog({
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="submit-title"
-        className="w-full max-w-md rounded-[var(--radius-xl)] bg-white p-7 shadow-[var(--shadow-pop)]"
+        className="w-full max-w-md rounded-[var(--radius-xl)] bg-white p-5 shadow sm:p-7-[var(--shadow-pop)]"
       >
         {timeUp ? (
           <>
@@ -1255,7 +1294,7 @@ function LeaveDialog({ answered, total, onStay, onLeave }: { answered: number; t
   useEscape(onStay);
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ink-950/50 p-4" onClick={onStay}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="w-full max-w-md rounded-[var(--radius-xl)] bg-white p-7 shadow-[var(--shadow-pop)]" onClick={(e) => e.stopPropagation()}>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="leave-title" className="w-full max-w-md rounded-[var(--radius-xl)] bg-white p-5 shadow sm:p-7-[var(--shadow-pop)]" onClick={(e) => e.stopPropagation()}>
         <h2 id="leave-title" className="font-display text-2xl font-medium text-ink-950">Leave the exam?</h2>
         <p className="mt-2 text-ink-600">
           Your {answered} of {total} answers are saved. <b className="text-ink-950">The timer keeps running</b>, so come back from My exams to finish before it ends.

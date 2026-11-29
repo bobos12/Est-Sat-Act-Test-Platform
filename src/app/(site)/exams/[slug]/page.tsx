@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/exams/[slug]">): 
 
 export default function ExamDetailPage({ params, searchParams }: PageProps<"/exams/[slug]">) {
   return (
-    <div className="mx-auto max-w-4xl px-5 pb-24 pt-10 sm:px-6 sm:pt-14">
+    <div className="mx-auto max-w-4xl px-4 pb-24 pt-6 sm:px-6 sm:pt-14">
       <Suspense fallback={<div className="mt-8 h-96 animate-pulse rounded-[var(--radius-lg)] bg-paper-2" />}>
         <ExamDetail params={params} searchParams={searchParams} />
       </Suspense>
@@ -79,27 +79,27 @@ async function ExamDetail({ params, searchParams }: Pick<PageProps<"/exams/[slug
           <li aria-hidden="true">/</li>
           <li><Link href={track.path} className="hover:text-ink-950">{track.name} practice tests</Link></li>
           <li aria-hidden="true">/</li>
-          <li aria-current="page" className="truncate text-ink-700">{exam.title}</li>
+          <li aria-current="page" className="min-w-0 max-w-full truncate text-ink-700">{exam.title}</li>
         </ol>
       </nav>
-      <div className="mt-8 flex flex-wrap items-center gap-2">
+      <div className="mt-6 flex flex-wrap items-center gap-2 sm:mt-8">
         <span className="text-sm font-medium text-mark-500">{subject?.name}</span>
         {topic ? <span className="text-sm text-ink-500">· {topic.name}</span> : null}
       </div>
-      <h1 className="mt-3 font-display text-4xl font-medium text-ink-950 sm:text-5xl">{exam.title}</h1>
+      <h1 className="mt-3 break-words font-display text-[2rem] font-medium leading-tight text-ink-950 sm:text-5xl">{exam.title}</h1>
       <div className="mt-4">{exam.access === "free" ? <Badge tone="free">Free</Badge> : <Badge tone="premium">Premium</Badge>}</div>
       {exam.description ? <p className="mt-6 max-w-2xl text-lg leading-relaxed text-ink-600">{exam.description}</p> : null}
 
       <dl className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-lg)] bg-line ring-1 ring-line sm:grid-cols-4">
         {facts.map((f) => (
-          <div key={f.label} className="bg-white px-5 py-4">
+          <div key={f.label} className="bg-white px-4 py-3.5 sm:px-5 sm:py-4">
             <dt className="text-xs font-medium uppercase tracking-[0.12em] text-ink-500">{f.label}</dt>
             <dd className="mt-1.5 font-medium text-ink-950">{f.value}</dd>
           </div>
         ))}
       </dl>
 
-      <div className="mt-12 grid gap-10 md:grid-cols-[1.4fr_1fr]">
+      <div className="mt-8 grid gap-8 sm:mt-12 md:grid-cols-[1.4fr_1fr] md:gap-10">
         <section>
           <h2 className="text-lg font-semibold text-ink-950">Before you begin</h2>
           <ul className="mt-4 space-y-3">
@@ -111,7 +111,7 @@ async function ExamDetail({ params, searchParams }: Pick<PageProps<"/exams/[slug
             ))}
           </ul>
         </section>
-        <aside className="self-start rounded-[var(--radius-lg)] bg-white p-6 ring-1 ring-line">
+        <aside className="order-first self-start rounded-[var(--radius-lg)] bg-white p-5 ring-1 sm:p-6 md:order-none ring-line">
           <Suspense fallback={<div className="h-28" />}>
             <StartPanel exam={exam} searchParams={searchParams} />
           </Suspense>
@@ -156,13 +156,13 @@ async function RelatedExams({ exam, trackName, trackPath }: { exam: CatalogExam;
   const related = [...others.filter((e) => e.subject_id === exam.subject_id), ...others.filter((e) => e.subject_id !== exam.subject_id)].slice(0, 6);
   if (!related.length) return null;
   return (
-    <section aria-labelledby="related" className="mt-16 border-t border-line pt-10">
+    <section aria-labelledby="related" className="mt-12 border-t border-line pt-8 sm:mt-16 sm:pt-10">
       <h2 id="related" className="text-lg font-semibold text-ink-950">More {trackName} practice tests</h2>
       <ul className="mt-4 grid gap-2 sm:grid-cols-2">
         {related.map((e) => (
           <li key={e.id}>
             <Link href={`/exams/${e.slug}`} className="flex items-center justify-between gap-3 rounded-[var(--radius-md)] bg-white px-4 py-3 text-sm ring-1 ring-line hover:ring-ink-300">
-              <span className="font-medium text-ink-900">{e.title}</span>
+              <span className="min-w-0 font-medium text-ink-900">{e.title}</span>
               <span className="shrink-0 text-ink-500">{e.question_count} Q · {e.duration_minutes} min</span>
             </Link>
           </li>

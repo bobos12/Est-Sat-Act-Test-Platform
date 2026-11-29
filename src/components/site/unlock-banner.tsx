@@ -21,14 +21,14 @@ export function UnlockBanner({ locked, compact = false }: { locked: Locked[]; co
         <div className="absolute inset-0 opacity-[0.05]" style={{ backgroundImage: "linear-gradient(#fff 1px,transparent 1px),linear-gradient(90deg,#fff 1px,transparent 1px)", backgroundSize: "30px 30px" }} />
       </div>
 
-      <div className="relative grid gap-8 p-6 sm:p-9 lg:grid-cols-[1.35fr_1fr] lg:items-center">
+      <div className="relative grid gap-7 p-5 sm:gap-8 sm:p-9 lg:grid-cols-[1.35fr_1fr] lg:items-center">
         {/* The gap */}
         <div>
           <span className="inline-flex items-center gap-2 rounded-full bg-warning-500/15 px-3 py-1 text-xs font-semibold text-[#F6C877] ring-1 ring-inset ring-warning-500/30">
             <span className="h-1.5 w-1.5 rounded-full bg-[#F6C877] motion-safe:animate-pulse" />
             You&apos;re only seeing part of the library
           </span>
-          <h2 className="mt-4 font-display text-3xl leading-[1.1] sm:text-4xl">
+          <h2 className="mt-4 font-display text-[1.75rem] leading-[1.12] sm:text-4xl">
             {locked.length} full {locked.length === 1 ? "exam is" : "exams are"} locked.
             <span className="block text-sky">That&apos;s {questions.toLocaleString("en")} questions you haven&apos;t practised.</span>
           </h2>
@@ -39,24 +39,24 @@ export function UnlockBanner({ locked, compact = false }: { locked: Locked[]; co
 
           <ul className="mt-5 flex flex-wrap gap-2">
             {shown.map((e) => (
-              <li key={e.title} className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm ring-1 ring-inset ring-white/10">
+              <li key={e.title} className="flex items-center gap-1.5 min-w-0 max-w-full rounded-xl bg-white/[0.07] px-3 py-2 text-sm ring-1 ring-inset ring-white/10">
                 <span aria-hidden>🔒</span>
-                <span className="max-w-[16rem] truncate">{e.title}</span>
+                <span className="min-w-0 max-w-[16rem] truncate">{e.title}</span>
               </li>
             ))}
             {more > 0 ? <li className="flex items-center rounded-xl bg-white/[0.07] px-3 py-2 text-sm text-ink-300 ring-1 ring-inset ring-white/10">+{more} more</li> : null}
           </ul>
 
           {!compact ? (
-            <dl className="mt-6 grid max-w-md grid-cols-3 gap-3">
+            <dl className="mt-6 grid max-w-md grid-cols-3 gap-2 sm:gap-3">
               {[
                 { k: locked.length, l: "locked exams" },
                 { k: questions.toLocaleString("en"), l: "questions" },
                 { k: `${hours}h`, l: "of timed practice" },
               ].map((s) => (
-                <div key={s.l} className="rounded-2xl bg-white/[0.06] px-3 py-3 ring-1 ring-inset ring-white/10">
-                  <dd className="font-display text-2xl tabular">{s.k}</dd>
-                  <dt className="text-xs text-ink-400">{s.l}</dt>
+                <div key={s.l} className="min-w-0 rounded-2xl bg-white/[0.06] px-2.5 py-3 ring-1 sm:px-3 ring-inset ring-white/10">
+                  <dd className="font-display text-xl tabular sm:text-2xl">{s.k}</dd>
+                  <dt className="text-[0.6875rem] leading-snug text-ink-400 sm:text-xs">{s.l}</dt>
                 </div>
               ))}
             </dl>
@@ -64,12 +64,12 @@ export function UnlockBanner({ locked, compact = false }: { locked: Locked[]; co
         </div>
 
         {/* The offer */}
-        <div className="rounded-3xl bg-white p-6 text-ink-950 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-mark-500">TargetScore membership</p>
-            <span className="rounded-full bg-success-600 px-2.5 py-1 text-[0.6875rem] font-bold text-white">Save up to 52%</span>
+        <div className="rounded-3xl bg-white p-5 text-ink-950 sm:p-6 shadow-2xl">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] sm:text-xs text-mark-500">TargetScore membership</p>
+            <span className="shrink-0 whitespace-nowrap rounded-full bg-success-600 px-2.5 py-1 text-[0.6875rem] font-bold text-white">Save up to 52%</span>
           </div>
-          <p className="mt-3 flex items-baseline gap-1.5">
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-1.5">
             <span className="text-sm text-ink-500">from</span>
             <span className="font-display text-5xl tabular">192</span>
             <span className="text-sm text-ink-500">EGP / month</span>

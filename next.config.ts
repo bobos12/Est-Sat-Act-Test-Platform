@@ -9,16 +9,17 @@ const supabase = (() => {
   }
 })();
 const turnstile = "https://challenges.cloudflare.com";
+const desmos = "https://www.desmos.com https://*.desmos.com";
 
 // Scripts, frames and connections only from our own origin, Supabase and the Turnstile bot check.
 // 'unsafe-inline' stays for scripts because Next.js inlines its bootstrap scripts.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${turnstile}${dev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' ${turnstile} ${desmos}${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob: ${supabase}`,
-  "font-src 'self' data:",
-  `connect-src 'self' ${supabase} ${supabase.replace(/^http/, "ws")} ${turnstile}${dev ? " ws: http://localhost:*" : ""}`,
+  `img-src 'self' data: blob: ${supabase} ${desmos}`,
+  `font-src 'self' data: ${desmos}`,
+  `connect-src 'self' ${supabase} ${supabase.replace(/^http/, "ws")} ${turnstile} ${desmos}${dev ? " ws: http://localhost:*" : ""}`,
   `frame-src ${turnstile}`,
   "frame-ancestors 'none'",
   "object-src 'none'",

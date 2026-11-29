@@ -86,7 +86,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
   <GraphPaper />
   <div className="wrap">
     <div>
-      <span className="pill"><b>EST · SAT · ACT</b>Built for American Diploma students</span>
+      <span className="pill"><b>EST · SAT · ACT</b>Built for American Diploma<span className="pill-x">&nbsp;students</span></span>
       <h1 className="h">
         <span className="ln"><span>Practice like the real test.</span></span>
         <span className="ln"><span>Hit your <span className="goal">target</span> score.</span></span>
