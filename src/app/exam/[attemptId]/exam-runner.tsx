@@ -10,7 +10,7 @@ import { saveAnswer, submitAttempt } from "../actions";
 import { SelectionToolbar, SplitHandle, ToolsMenu, useHighlights, useStored } from "./tools";
 import { BoardToolbar, DrawLayer, INK, type BoardSettings, type Shape } from "./board";
 import { paperFont } from "../fonts";
-import { DesmosPanel, ReferenceSheet } from "./calculator";
+import { CalculatorPanel, ReferenceSheet } from "./calculator";
 
 type QState = { option: string | null; response?: string | null; flagged: boolean };
 const isAnswered = (s?: QState) => Boolean(s?.option || s?.response?.trim());
@@ -372,7 +372,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
       {drawing ? null : <SelectionToolbar onApply={hl.apply} />}
       {satMath ? (
         <>
-          <DesmosPanel attemptId={attemptId} open={calcOpen} onClose={() => setCalcOpen(false)} />
+          <CalculatorPanel attemptId={attemptId} open={calcOpen} onClose={() => setCalcOpen(false)} />
           <ReferenceSheet open={refOpen} onClose={() => setRefOpen(false)} />
         </>
       ) : null}

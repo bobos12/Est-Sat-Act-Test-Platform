@@ -2,47 +2,16 @@
 
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { GraphingCalculator } from "@/components/calculator/calculator";
 
 /* ------------------------------------------------------------------ */
-/* Desmos graphing calculator, configured like the one in Bluebook:   */
-/* a floating, draggable, resizable panel that keeps its graph for the */
-/* whole attempt.                                                       */
+/* Graphing calculator in a Bluebook-style floating panel: draggable,  */
+/* resizable, expandable, and it keeps its graph for the whole attempt. */
 /* ------------------------------------------------------------------ */
-
-// Desmos' public demo key works for development; set NEXT_PUBLIC_DESMOS_API_KEY in production.
-const API_KEY = process.env.NEXT_PUBLIC_DESMOS_API_KEY || "dcb31709b452b1cf9dc26972add0fda6";
-const SRC = `https://www.desmos.com/api/v1.11/calculator.js?apiKey=${API_KEY}`;
-
-type DesmosCalc = {
-  getState(): unknown;
-  setState(s: unknown): void;
-  resize(): void;
-  destroy(): void;
-  observeEvent(name: string, cb: () => void): void;
-};
-type DesmosNS = { GraphingCalculator(el: HTMLElement, opts: Record<string, unknown>): DesmosCalc };
-
-let loader: Promise<DesmosNS> | null = null;
-function loadDesmos() {
-  const w = window as unknown as { Desmos?: DesmosNS };
-  if (w.Desmos) return Promise.resolve(w.Desmos);
-  loader ??= new Promise<DesmosNS>((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = SRC;
-    s.async = true;
-    s.onload = () => (w.Desmos ? resolve(w.Desmos) : reject(new Error("Desmos failed")));
-    s.onerror = () => {
-      loader = null;
-      reject(new Error("Desmos failed"));
-    };
-    document.head.appendChild(s);
-  });
-  return loader;
-}
 
 type Box = { x: number; y: number; w: number; h: number };
-const NORMAL = { w: 400, h: 560 };
-const MIN = { w: 320, h: 360 };
+const NORMAL = { w: 520, h: 600 };
+const MIN = { w: 360, h: 380 };
 const HEADER = 56; // exam top bar
 
 function clampBox(b: Box): Box {
@@ -53,88 +22,19 @@ function clampBox(b: Box): Box {
   return { w, h, x: Math.min(Math.max(b.x, 8), vw - w - 8), y: Math.min(Math.max(b.y, HEADER + 8), vh - h - 8) };
 }
 
-export function DesmosPanel({ attemptId, open, onClose }: { attemptId: string; open: boolean; onClose: () => void }) {
-  const host = useRef<HTMLDivElement>(null);
-  const calc = useRef<DesmosCalc | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [tries, setTries] = useState(0);
+export function CalculatorPanel({ attemptId, open, onClose }: { attemptId: string; open: boolean; onClose: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
+  const [mounted, setMounted] = useState(false);
   const normalBox = useRef<Box | null>(null);
-  const storeKey = `16h:calc:${attemptId}`;
 
   // Initial position: docked at the left under the top bar, like Bluebook.
   useEffect(() => {
+    if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- needs the viewport size, client only
-    if (open && !box) setBox(clampBox({ x: 16, y: HEADER + 16, ...NORMAL }));
+    setMounted(true);
+    if (!box) setBox(clampBox({ x: 16, y: HEADER + 16, ...NORMAL }));
   }, [open, box]);
-
-  // Create once, keep alive (hidden) while closed so the graph survives.
-  useEffect(() => {
-    if (!open || calc.current || !host.current) return;
-    let cancelled = false;
-    loadDesmos()
-      .then((D) => {
-        if (cancelled || !host.current || calc.current) return;
-        const c = D.GraphingCalculator(host.current, {
-          keypad: true,
-          graphpaper: true,
-          expressions: true,
-          settingsMenu: true,
-          zoomButtons: true,
-          expressionsTopbar: true,
-          pointsOfInterest: true,
-          trace: true,
-          border: false,
-          lockViewport: false,
-          expressionsCollapsed: false,
-          administerSecretFolders: false,
-          images: false,
-          folders: false,
-          notes: false,
-          sliders: true,
-          links: false,
-          qwertyKeyboard: true,
-          distributions: true,
-          restrictedFunctions: false,
-          forceEnableGeometryFunctions: false,
-          pasteGraphLink: false,
-          pasteTableData: true,
-          clearIntoDegreeMode: false,
-          autosize: true,
-          capExpressionSize: false,
-          invertedColors: false,
-          language: "en",
-        });
-        try {
-          const saved = localStorage.getItem(storeKey);
-          if (saved) c.setState(JSON.parse(saved));
-        } catch {
-          /* storage blocked or stale state */
-        }
-        let t: ReturnType<typeof setTimeout>;
-        c.observeEvent("change", () => {
-          clearTimeout(t);
-          t = setTimeout(() => {
-            try {
-              localStorage.setItem(storeKey, JSON.stringify(c.getState()));
-            } catch {
-              /* storage blocked */
-            }
-          }, 400);
-        });
-        calc.current = c;
-      })
-      .catch(() => !cancelled && setFailed(true));
-    return () => {
-      cancelled = true;
-    };
-  }, [open, storeKey, tries]);
-
-  useEffect(() => () => calc.current?.destroy(), []);
-  useEffect(() => {
-    if (open) requestAnimationFrame(() => calc.current?.resize());
-  }, [open, box, expanded]);
   useEffect(() => {
     const onResize = () => setBox((b) => (b ? clampBox(b) : b));
     window.addEventListener("resize", onResize);
@@ -198,15 +98,7 @@ export function DesmosPanel({ attemptId, open, onClose }: { attemptId: string; o
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
-        <div ref={host} className="absolute inset-0" />
-        {failed ? (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center text-sm text-ink-600">
-            <p>The calculator couldn&apos;t load. Check your connection and try again.</p>
-            <button type="button" onClick={() => { setFailed(false); setTries((n) => n + 1); }} className="rounded-md px-3 py-1.5 font-medium ring-1 ring-line hover:bg-paper-2">
-              Retry
-            </button>
-          </div>
-        ) : null}
+        {mounted ? <GraphingCalculator storageKey={`16h:calc2:${attemptId}`} /> : null}
       </div>
       <div onPointerDown={drag("resize")} aria-hidden className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none">
         <svg viewBox="0 0 16 16" className="h-4 w-4 text-ink-400"><path d="M14 6L6 14M14 10l-4 4" stroke="currentColor" strokeWidth="1.5" /></svg>
