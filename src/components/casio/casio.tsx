@@ -90,7 +90,7 @@ const STAT_LABEL: Record<string, string> = { "σx": "xσn", sx: "xσn-1", "σy":
 function Indicators({ m, up, down }: { m: Casio; up?: boolean; down?: boolean }) {
   const f = m.setup.fmt;
   const memory = !m.vars.M.re.isZero() || !m.vars.M.im.isZero();
-  const on = (b: boolean) => (b ? "" : "opacity-0");
+  const on = (b: boolean) => (b ? "" : "casio-ghost");
   const icons: [string, boolean][] = [
     ["S", m.shift], ["A", m.alpha], ["M", memory], ["STO", m.sto], ["RCL", m.rcl], ["STAT", m.mode === "STAT"], ["CMPLX", m.mode === "CMPLX"],
     ["MAT", m.mode === "MAT"], ["VCT", m.mode === "VCT"], ["D", m.setup.angle === "deg" && m.mode !== "BASE"], ["R", m.setup.angle === "rad" && m.mode !== "BASE"],
@@ -226,8 +226,8 @@ function Lcd({ m }: { m: Casio }) {
   else body = <div className="flex h-full flex-col justify-center text-[14px] leading-[17px]">{s.lines.map((l, i) => <div key={i}>{l || "\u00a0"}</div>)}</div>;
   if (s.t === "calc" && !m.result && m.hist.length) up = true;
   return (
-    <div className="rounded-[3px] bg-[#0b0c0c] p-[7px] shadow-[inset_0_0_0_1px_#2b2d2f]">
-      <div className="casio-lcd relative rounded-[2px] px-[7px] pb-1 pt-[3px] shadow-[inset_0_1px_4px_rgba(0,0,0,0.45)]" style={{ color: INK, background: "linear-gradient(100deg,#b9c58b 0%,#adc092 45%,#93b4a6 100%)" }}>
+    <div className="casio-bezel rounded-[6px] p-[8px]">
+      <div className="casio-lcd casio-screen relative rounded-[2px] px-[7px] pb-1 pt-[3px]" style={{ color: INK, background: "linear-gradient(100deg,#bcc88d 0%,#aec193 45%,#92b3a6 100%)" }}>
         <Indicators m={m} up={up} down={down} />
         <div className="relative h-[96px] overflow-hidden">{body}</div>
       </div>
@@ -243,7 +243,7 @@ const GOLD = "#d9c27a", RED = "#e0605a", BLUE = "#6f9fe0";
 
 function Labels({ k }: { k: K }) {
   return (
-    <div className="flex h-[12px] w-full items-end justify-center gap-1 whitespace-nowrap text-[8px] font-semibold leading-none">
+    <div className="casio-print flex h-[12px] w-full items-end justify-center gap-1 whitespace-nowrap text-[8.5px] font-bold leading-none tracking-[0.01em]">
       {k.s ? <span style={{ color: GOLD }}>{k.s}</span> : null}
       {k.a ? <span style={{ color: RED }}>{k.a}</span> : null}
       {k.b ? <span style={{ color: BLUE }}>{k.b}</span> : null}
@@ -254,8 +254,8 @@ function FnKey({ k, onPress }: { k: K; onPress: (id: string) => void }) {
   return (
     <div className="flex flex-col items-center">
       <Labels k={k} />
-      <button type="button" onPointerDown={(e) => { e.preventDefault(); onPress(k.id); }}
-        className="mt-[1px] flex h-[24px] w-full select-none items-center justify-center rounded-[7px] bg-gradient-to-b from-[#2a2b2d] to-[#121314] text-[14px] text-white shadow-[0_2px_0_#000,inset_0_1px_0_rgba(255,255,255,0.12)] active:translate-y-[1px] active:shadow-none">
+      <button type="button" data-k={k.id} onPointerDown={(e) => { e.preventDefault(); onPress(k.id); }}
+        className="ck ck-fn ck-text relative mt-[2px] flex h-[25px] w-full select-none items-center justify-center text-[14.5px]">
         {k.main}
       </button>
     </div>
@@ -265,11 +265,8 @@ function NumKey({ k, onPress, green }: { k: K; onPress: (id: string) => void; gr
   return (
     <div className="flex flex-col items-center">
       <Labels k={k} />
-      <button type="button" onPointerDown={(e) => { e.preventDefault(); onPress(k.id); }}
-        className={cn(
-          "mt-[1px] flex h-[34px] w-full select-none items-center justify-center rounded-[7px] text-[22px] text-white shadow-[0_3px_0_#000,inset_0_1px_0_rgba(255,255,255,0.18)] active:translate-y-[1px] active:shadow-none",
-          green ? "bg-gradient-to-b from-[#9ccf4a] to-[#78b02e] text-[17px]" : "bg-gradient-to-b from-[#5c5f63] to-[#45474a]",
-        )}>
+      <button type="button" data-k={k.id} onPointerDown={(e) => { e.preventDefault(); onPress(k.id); }}
+        className={cn("ck ck-text relative mt-[2px] flex h-[35px] w-full select-none items-center justify-center", green ? "ck-green text-[18px]" : "ck-num text-[23px]")}>
         {k.main}
       </button>
     </div>
@@ -278,19 +275,22 @@ function NumKey({ k, onPress, green }: { k: K; onPress: (id: string) => void; gr
 function RoundKey({ id, label, onPress, light }: { id: string; label: React.ReactNode; onPress: (id: string) => void; light?: boolean }) {
   return (
     <div className="flex flex-col items-center">
-      <div className="flex h-[12px] items-end text-[8.5px] font-semibold leading-none">{label}</div>
-      <button type="button" aria-label={id} onPointerDown={(e) => { e.preventDefault(); onPress(id); }}
-        className={cn("mt-1 h-[30px] w-[30px] rounded-full shadow-[0_2px_3px_rgba(0,0,0,0.7)] active:translate-y-[1px]",
-          light ? "bg-[radial-gradient(circle_at_35%_30%,#f4f5f7,#b9bcc2_70%)]" : "bg-[radial-gradient(circle_at_35%_30%,#d9dbde,#7d8187_72%)]")} />
+      <div className="casio-print flex h-[12px] items-end text-[9px] font-bold leading-none">{label}</div>
+      <button type="button" data-k={id} aria-label={id} onPointerDown={(e) => { e.preventDefault(); onPress(id); }}
+        className={cn("ck ck-metal relative mt-1 h-[31px] w-[31px]", light && "ck-light")} />
     </div>
   );
 }
 function Pad({ onPress }: { onPress: (id: string) => void }) {
-  const silver = "bg-[radial-gradient(circle_at_40%_30%,#dcdee1,#8a8e94_75%)] shadow-[0_2px_2px_rgba(0,0,0,0.7)] active:translate-y-[1px]";
-  const k = (id: string, cls: string) => <button key={id} type="button" aria-label={id.toLowerCase()} onPointerDown={(e) => { e.preventDefault(); onPress(id); }} className={cn("absolute", silver, cls)} />;
+  const arrow: Record<string, string> = { UP: "M4 9 L8 4 L12 9Z", DOWN: "M4 5 L8 10 L12 5Z", LEFT: "M9 3 L4 7 L9 11Z", RIGHT: "M5 3 L10 7 L5 11Z" };
+  const k = (id: string, cls: string) => (
+    <button key={id} type="button" data-k={id} aria-label={id.toLowerCase()} onPointerDown={(e) => { e.preventDefault(); onPress(id); }} className={cn("ck ck-pad absolute flex items-center justify-center", cls)}>
+      <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden><path d={arrow[id]} fill="#5d6268" stroke="rgba(255,255,255,0.6)" strokeWidth="0.5" /></svg>
+    </button>
+  );
   return (
     <div className="relative mx-auto h-[92px] w-[118px]">
-      <div className="absolute left-1/2 top-1/2 h-[64px] w-[96px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[#141516] shadow-[inset_0_1px_3px_rgba(255,255,255,0.08)]" />
+      <div className="absolute left-1/2 top-1/2 h-[70px] w-[104px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] bg-[radial-gradient(ellipse_at_50%_40%,#1d1e21,#08090a)] shadow-[inset_0_2px_5px_rgba(0,0,0,0.9),0_1px_0_rgba(255,255,255,0.07)]" />
       {k("UP", "left-1/2 top-[2px] h-[30px] w-[26px] -translate-x-1/2 rounded-[10px_10px_6px_6px]")}
       {k("DOWN", "bottom-[2px] left-1/2 h-[30px] w-[26px] -translate-x-1/2 rounded-[6px_6px_10px_10px]")}
       {k("LEFT", "left-[2px] top-1/2 h-[26px] w-[38px] -translate-y-1/2 rounded-[10px_6px_6px_10px]")}
@@ -355,6 +355,9 @@ export function CasioCalculator({ machine }: { machine?: Casio }) {
       const id = KEYMAP[e.key];
       if (!id) return;
       e.preventDefault();
+      const b = el.querySelector(`[data-k="${id}"]`);
+      b?.setAttribute("data-down", "1");
+      setTimeout(() => b?.removeAttribute("data-down"), 110);
       m.press(id);
     };
     el.addEventListener("keydown", onKey);
@@ -362,17 +365,17 @@ export function CasioCalculator({ machine }: { machine?: Casio }) {
   }, [m]);
 
   return (
-    <div ref={root} tabIndex={0} className="casio flex h-full flex-col overflow-auto rounded-[14px] bg-[linear-gradient(180deg,#1b1c1e_0%,#0d0e0f_100%)] px-3 pb-3 pt-2.5 outline-none" aria-label="Casio fx-991ES PLUS scientific calculator">
+    <div ref={root} tabIndex={0} style={{ outline: "none" }} className="casio casio-body flex h-full select-none flex-col overflow-auto rounded-[20px_20px_30px_30px] px-3.5 pb-4 pt-3 outline-none" aria-label="Casio fx-991ES PLUS scientific calculator">
       {/* brand + solar panel */}
       <div className="mb-2 flex items-start justify-between">
         <div className="pl-1">
-          <div className="bg-gradient-to-b from-[#f2f2f2] to-[#9c9fa4] bg-clip-text text-[19px] font-black tracking-[0.06em] text-transparent">CASIO</div>
-          <div className="text-[10.5px] font-bold leading-tight text-white/90">fx-991ES PLUS</div>
-          <div className="text-[8.5px] font-bold italic tracking-[0.08em] text-white/85">NATURAL-V.P.A.M.</div>
+          <div className="casio-brand text-[21px] font-black leading-none tracking-[0.07em]">CASIO</div>
+          <div className="casio-print mt-1 text-[11px] font-bold leading-tight text-[#e8e8e8]">fx-991ES PLUS</div>
+          <div className="casio-print text-[8.5px] font-bold italic tracking-[0.1em] text-[#d8d8d8]">NATURAL-V.P.A.M.</div>
         </div>
         <div className="flex flex-col items-end">
-          <div className="h-[30px] w-[118px] rounded-[2px] bg-gradient-to-br from-[#2b2018] to-[#120d0a] shadow-[inset_0_0_0_1px_#3a3a3a]" />
-          <div className="mt-0.5 text-[8px] font-semibold text-white/45">2nd edition</div>
+          <div className="casio-solar h-[30px] w-[120px] rounded-[2px]" />
+          <div className="casio-print mt-1 text-[8px] font-bold text-white/50">2nd edition</div>
         </div>
       </div>
       <Lcd m={m} />
