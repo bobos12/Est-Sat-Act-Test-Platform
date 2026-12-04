@@ -10,19 +10,16 @@ import {
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 export type Mode = "COMP" | "CMPLX" | "BASE" | "MAT" | "VCT" | "STAT" | "DIST" | "SHEET" | "TABLE" | "EQN" | "INEQ" | "RATIO";
-export const MODES: { id: Mode; key: string; label: string; icon: string }[] = [
-  { id: "COMP", key: "1", label: "Calculate", icon: "×÷\n+−" },
-  { id: "CMPLX", key: "2", label: "Complex", icon: "i" },
-  { id: "BASE", key: "3", label: "Base-N", icon: "01\nAF" },
-  { id: "MAT", key: "4", label: "Matrix", icon: "[::]" },
-  { id: "VCT", key: "5", label: "Vector", icon: "→" },
-  { id: "STAT", key: "6", label: "Statistics", icon: "x̄" },
-  { id: "DIST", key: "7", label: "Distribution", icon: "∩" },
-  { id: "SHEET", key: "8", label: "Spreadsheet", icon: "▦" },
-  { id: "TABLE", key: "9", label: "Table", icon: "f(x)" },
-  { id: "EQN", key: "A", label: "Equation/Func", icon: "x=" },
-  { id: "INEQ", key: "B", label: "Inequality", icon: "x>" },
-  { id: "RATIO", key: "C", label: "Ratio", icon: "a:b" },
+/** fx-991ES PLUS [MODE] menu. */
+export const MODES: { id: Mode; key: string; label: string }[] = [
+  { id: "COMP", key: "1", label: "COMP" },
+  { id: "CMPLX", key: "2", label: "CMPLX" },
+  { id: "STAT", key: "3", label: "STAT" },
+  { id: "BASE", key: "4", label: "BASE-N" },
+  { id: "EQN", key: "5", label: "EQN" },
+  { id: "MAT", key: "6", label: "MATRIX" },
+  { id: "TABLE", key: "7", label: "TABLE" },
+  { id: "VCT", key: "8", label: "VECTOR" },
 ];
 export type Setup = {
   io: "MM" | "MD" | "LL" | "LD";
@@ -38,7 +35,7 @@ export type Setup = {
   tableG: boolean;
   decComma: boolean;
 };
-const DEFAULT_SETUP: Setup = { io: "MM", angle: "deg", fmt: { kind: "norm", n: 1 }, engSym: false, mixed: false, polar: false, freq: false, autoCalc: true, showFormula: false, cplxRoots: false, tableG: false, decComma: false };
+const DEFAULT_SETUP: Setup = { io: "MM", angle: "deg", fmt: { kind: "norm", n: 1 }, engSym: false, mixed: false, polar: false, freq: false, autoCalc: true, showFormula: false, cplxRoots: true, tableG: false, decComma: false };
 
 export type OutLine = { label: string; nodes?: Node[]; text?: string; mat?: Num[][]; vec?: Num[] };
 type ListItem = { label: string; run: () => void };
@@ -71,11 +68,11 @@ type Grid = GridView & {
 export type Screen =
   | { t: "calc" }
   | { t: "menu"; sel: number }
-  | { t: "list"; title?: string; items: ListItem[]; page: number; sel: number; back: () => void; cols?: number }
+  | { t: "list"; title?: string; items: ListItem[]; page: number; sel: number; back: () => void; cols?: number; zero?: boolean }
   | { t: "grid"; g: Grid }
   | { t: "out"; lines: OutLine[]; sel: number; back: () => void; next?: () => void; title?: string }
   | { t: "prompt"; label: string; value: Node[]; done: (v: Num | null) => void; cancel: () => void; raw?: boolean }
-  | { t: "msg"; lines: string[]; back: () => void };
+  | { t: "msg"; lines: string[]; back: () => void; yes?: () => void };
 
 type Hist = { nodes: Node[]; result: Val };
 
@@ -125,17 +122,18 @@ const ENG_SYMS: [string, number][] = [["k", 3], ["M", 6], ["G", 9], ["T", 12], [
 /* Key → token tables                                                   */
 /* ------------------------------------------------------------------ */
 const SHIFT: Record<string, string> = {
-  MENU: "SETUP", OPTN: "QR", CALC: "SOLVE", INT: "DERIV", X: "SUM", FRAC: "MIXED", SQRT: "CBRT", SQ: "CUBE", POW: "ROOT", LOG: "TENPOW", LN: "EXP",
-  NEG: "ANGLE", DMS: "FACT", INV: "FACTORIAL", SIN: "ASIN", COS: "ACOS", TAN: "ATAN", STO: "RECALL", ENG: "ENGL", LP: "PCT", RP: "COMMA",
-  SD: "ABCD", MPLUS: "MMINUS", "7": "CONST", "8": "CONV", "9": "RESET", DEL: "INS", AC: "OFF", MUL: "NPR", DIV: "NCR", ADD: "POL", SUB: "REC",
-  "0": "RND", DOT: "RAN", EXP10: "PI", ANS: "PREANS", EQ: "APPROX",
+  MODE: "SETUP", CALC: "SOLVE", INT: "DERIV", INV: "FACTORIAL", LOGAB: "SUM", FRAC: "MIXED", SQRT: "CBRT", SQ: "CUBE", POW: "ROOT", LOG: "TENPOW", LN: "EXP",
+  NEG: "ANGLE", DMS: "FACT", HYP: "ABS", SIN: "ASIN", COS: "ACOS", TAN: "ATAN", RCL: "STO", ENG: "ENGL", LP: "PCT", RP: "COMMA",
+  SD: "ABCD", MPLUS: "MMINUS", "7": "CONST", "8": "CONV", "9": "RESET", DEL: "INS", AC: "OFF", "4": "MATMENU", "5": "VCTMENU",
+  "1": "STATMENU", "2": "CMPLXMENU", "3": "BASEMENU", MUL: "NPR", DIV: "NCR", ADD: "POL", SUB: "REC", "0": "RND", DOT: "RAN", EXP10: "PI", ANS: "DRG",
 };
 const ALPHA: Record<string, string> = {
-  CALC: "EQUALS", INT: "COLON", NEG: "vA", DMS: "vB", INV: "vC", SIN: "vD", COS: "vE", TAN: "vF", LP: "vx", RP: "vy", MPLUS: "vM",
-  ENG: "IMAG", DOT: "RANINT", EXP10: "EULER", X: "vx",
+  CALC: "EQUALS", INT: "COLON", NEG: "vA", DMS: "vB", HYP: "vC", SIN: "vD", COS: "vE", TAN: "vF", LP: "vx", RP: "vy", MPLUS: "vM",
+  ENG: "IMAG", DOT: "RANINT", EXP10: "EULER",
 };
-/** Variable keys usable directly after STO / in RECALL. */
-const VAR_KEYS: Record<string, string> = { NEG: "A", DMS: "B", INV: "C", SIN: "D", COS: "E", TAN: "F", LP: "x", RP: "y", MPLUS: "M" };
+/** Variable keys usable directly after STO / RCL. */
+const VAR_KEYS: Record<string, string> = { NEG: "A", DMS: "B", HYP: "C", SIN: "D", COS: "E", TAN: "F", LP: "x", RP: "y", MPLUS: "M" };
+const MODE_MENUS = new Set(["MATMENU", "VCTMENU", "STATMENU", "CMPLXMENU", "BASEMENU"]);
 
 function lineTokenForTpl(f: Tpl): Node[] {
   switch (f) {
@@ -241,8 +239,11 @@ export class Casio {
     this.error = { kind, ed: this.ed };
   }
 
+  /** CONST / CONV: the ES PLUS takes a two-digit code (01–40). */
+  code: { kind: "CONST" | "CONV"; digits: string } | null = null;
+  rcl = false;
   private handle(key: string) {
-    if (key === "ON") { this.shift = this.alpha = this.sto = false; this.error = null; this.home(); this.ed = emptyEd(); this.result = null; return; }
+    if (key === "ON") { this.shift = this.alpha = this.sto = this.rcl = false; this.code = null; this.error = null; this.home(); this.ed = emptyEd(); this.result = null; return; }
     if (this.error) {
       if (key === "AC") { this.error = null; this.ed = emptyEd(); this.result = null; return; }
       if (key === "LEFT" || key === "RIGHT") { this.error = null; this.result = null; this.ed = atEnd(this.ed); return; }
@@ -257,23 +258,54 @@ export class Casio {
     this.shift = false;
     this.alpha = false;
     if (act === "NOP") return;
+    if (this.code) {
+      if (act === "AC") { this.code = null; return; }
+      if (!/^[0-9]$/.test(act)) return;
+      this.code.digits += act;
+      if (this.code.digits.length < 2) return;
+      const { kind, digits } = this.code;
+      this.code = null;
+      const i = +digits - 1;
+      if (kind === "CONST") { const c = CONSTS[i]; if (!c || i >= 40) return; this.insertTok(tok(`c:${c[0]}:${c[2]}`)); }
+      else { const c = CONVS[i]; if (!c) return; this.insertTok(tok(`conv:${c[1]}:${c[0]}`)); }
+      return;
+    }
+    if (this.rcl && !wasShift && !wasAlpha) {
+      this.rcl = false;
+      const v = VAR_KEYS[key];
+      if (v) {
+        this.home();
+        this.ed = emptyEd();
+        this.resultVal = this.vars[v];
+        this.result = [{ label: `${v === "x" ? "X" : v === "y" ? "Y" : v}=`, nodes: numNodes(this.vars[v], this.outOpts()) }];
+        return;
+      }
+    }
     if (this.sto && !wasShift) {
       this.sto = false;
       const v = VAR_KEYS[key];
       if (v) return this.store(v);
       if (key === "AC") return;
     }
-    if (act === "MENU" && this.screen.t === "menu") { this.screens.pop(); return; }
-    if (act === "MENU") { this.push({ t: "menu", sel: MODES.findIndex((m) => m.id === this.mode) }); return; }
+    if (act === "MODE") { this.home(); this.list(undefined, MODES.map((md) => ({ label: md.label, run: () => this.setMode(md.id) })), undefined, 2); return; }
+    if (act === "CONST" || act === "CONV") { if (this.screen.t === "calc" || this.screen.t === "prompt" || this.gridEd) { this.code = { kind: act, digits: "" }; } return; }
+    if (MODE_MENUS.has(act)) {
+      if (this.screen.t === "grid" && this.screen.g.optn && !this.gridEd) return this.screen.g.optn();
+      if (this.screen.t === "calc") return this.modeMenu(act);
+      return;
+    }
     if (act === "SETUP") return this.openSetup();
     if (act === "RESET") return this.openReset();
     if (act === "OFF") { this.home(); this.ed = emptyEd(); this.result = null; return; }
     const s = this.screen;
     switch (s.t) {
-      case "menu": return this.menuKey(s, key);
+      case "menu": return;
       case "list": return this.listKey(s, key);
       case "out": return this.outKey(s, act);
-      case "msg": if (act === "AC" || act === "EQ" || act === "LEFT") { this.screens.pop(); s.back(); } return;
+      case "msg":
+        if (s.yes) { if (act === "EQ") { this.screens.pop(); s.yes(); } else if (act === "AC") { this.screens.pop(); s.back(); } return; }
+        if (act === "AC" || act === "EQ" || act === "LEFT") { this.screens.pop(); s.back(); }
+        return;
       case "prompt": return this.promptKey(s, act, key);
       case "grid": return this.gridKey(s.g, act, key);
       case "calc": return this.calcKey(act, key, wasAlpha);
@@ -287,7 +319,7 @@ export class Casio {
     const ins = (...ns: Node[]) => { let e = ed; for (const n of ns) e = insert(e, n); return e; };
     const t = (f: Tpl) => (this.mathIn ? insert(ed, tpl(f)) : ins(...lineTokenForTpl(f)));
     if (base) {
-      const hex: Record<string, string> = { NEG: "A", DMS: "B", INV: "C", SIN: "D", COS: "E", TAN: "F" };
+      const hex: Record<string, string> = { NEG: "A", DMS: "B", HYP: "C", SIN: "D", COS: "E", TAN: "F" };
       if (hex[key] && act === key) return this.radix === 16 ? ins(tok(hex[key])) : ed;
     }
     if (/^[0-9]$/.test(act)) return base && +act >= this.radix ? ed : ins(tok(act));
@@ -314,7 +346,9 @@ export class Casio {
       case "CUBE": return ins(tok("³"));
       case "POW": return t("pow");
       case "ROOT": return this.mathIn ? insert(ed, tpl("root")) : ins(tok("ˣ√("));
-      case "LOG": return t("log");
+      case "LOG": return ins(tok("log("));
+      case "LOGAB": return t("log");
+      case "ABS": return t("abs");
       case "TENPOW": return this.mathIn ? insert(ed, tpl("e10")) : ins(tok("10^("));
       case "LN": return ins(tok("ln("));
       case "EXP": return this.mathIn ? insert(ed, tpl("ee")) : ins(tok("e^("));
@@ -356,11 +390,11 @@ export class Casio {
       return;
     }
     if (act === "AC") { this.ed = emptyEd(); this.result = null; this.histIdx = -1; return; }
-    if (act === "OPTN") return this.openOptn();
-    if (act === "CONST") return this.openConst();
-    if (act === "CONV") return this.openConv();
     if (act === "STO") { this.sto = true; return; }
-    if (act === "RECALL") return this.openRecall();
+    if (act === "RCL") { this.rcl = true; return; }
+    if (act === "HYP") return this.openHyp();
+    if (act === "DRG") return this.list(undefined, [{ label: "°", run: () => this.insertTok(tok("°")) }, { label: "r", run: () => this.insertTok(tok("ʳ")) }, { label: "g", run: () => this.insertTok(tok("ᵍ")) }], undefined, 2);
+    if (act === "FACT") return this.factorize();
     if (act === "INS") return;
     if (act === "QR") return;
     if (act === "PREANS") return;
@@ -575,7 +609,7 @@ export class Casio {
         this.resultFlags = { dec: false, frac: false, dms: false, eng: null };
         this.pair = null;
         this.renderResult();
-        this.result = [{ label: target + "=", nodes: this.result![0].nodes }];
+        this.result = [{ label: up(target) + "=", nodes: this.result![0].nodes }];
       } else this.execute();
       this.afterCalc = true;
     });
@@ -589,7 +623,7 @@ export class Casio {
     const others = names.filter((n) => n !== solveFor);
     this.promptSeq(others, () => {
       this.push({
-        t: "prompt", label: `Solve for ${solveFor}`, value: numNodes(this.vars[solveFor], this.outOpts()),
+        t: "prompt", label: `Solve for ${up(solveFor)}`, value: numNodes(this.vars[solveFor], this.outOpts()),
         cancel: () => { this.screens.pop(); },
         done: (g) => {
           this.screens.pop();
@@ -601,7 +635,7 @@ export class Casio {
           this.resultVal = r.x;
           const o = this.outOpts();
           this.result = [
-            { label: `${solveFor}=`, nodes: numNodes(r.x, o) },
+            { label: `${up(solveFor)}=`, nodes: numNodes(r.x, o) },
             { label: "L−R=", nodes: numNodes(r.lr, o) },
           ];
         },
@@ -641,16 +675,12 @@ export class Casio {
     const per = s.cols === 2 ? 8 : 4;
     const pages = Math.ceil(s.items.length / per);
     if (key === "AC") { this.screens.pop(); s.back(); return; }
-    if (key === "DOWN") { if (s.sel + 1 < s.items.length) { s.sel++; s.page = Math.floor(s.sel / per); } else if (pages > 1) { s.sel = 0; s.page = 0; } return; }
-    if (key === "UP") { if (s.sel > 0) { s.sel--; s.page = Math.floor(s.sel / per); } return; }
-    if (key === "RIGHT" && s.cols === 2) { if (s.sel + 1 < s.items.length) { s.sel++; s.page = Math.floor(s.sel / per); } return; }
-    if (key === "LEFT" && s.cols === 2) { if (s.sel > 0) { s.sel--; s.page = Math.floor(s.sel / per); } return; }
-    if (key === "EQ") { s.items[s.sel]?.run(); return; }
-    const d = /^[1-9]$/.test(key) ? +key : null;
-    if (d) {
-      const idx = s.page * per + (d - 1);
-      if (d <= per && s.items[idx]) s.items[idx].run();
-    }
+    if (key === "DOWN") { if (s.page + 1 < pages) s.page++; return; }
+    if (key === "UP") { if (s.page > 0) s.page--; return; }
+    if (!/^[0-9]$/.test(key)) return;
+    const d = +key;
+    const idx = s.zero ? d : s.page * per + (d - 1);
+    if ((s.zero || (d >= 1 && d <= per)) && s.items[idx]) s.items[idx].run();
   }
   private menuKey(s: Extract<Screen, { t: "menu" }>, key: string) {
     if (key === "AC" || key === "MENU") { this.screens.pop(); return; }
@@ -673,8 +703,8 @@ export class Casio {
     this.error = null;
     this.hist = [];
     if (m === "BASE") this.radix = 10;
-    if (m === "MAT") this.defineMatrix(true);
-    if (m === "VCT") this.defineVector(true);
+    if (m === "MAT") this.defineMatrix();
+    if (m === "VCT") this.defineVector();
     if (m === "STAT") this.selectStatType();
     if (m === "DIST") this.selectDist();
     if (m === "SHEET") this.openSheet();
@@ -687,40 +717,36 @@ export class Casio {
   private openSetup() {
     const S = this.setup;
     const set = (f: () => void) => () => { f(); this.home(); if (this.result) this.renderResult(); };
-    const fixSci = (kind: "fix" | "sci") =>
-      this.list(kind === "fix" ? "Fix 0~9?" : "Sci 0~9?", Array.from({ length: 10 }, (_, i) => ({ label: `${kind === "fix" ? "Fix" : "Sci"} ${i}`, run: set(() => { S.fmt = { kind, n: i }; }) })), undefined, 2);
-    this.list("Setup", [
-      { label: "Input/Output", run: () => this.list("Input/Output", [
-        { label: "MathI/MathO", run: set(() => { S.io = "MM"; }) }, { label: "MathI/DecimalO", run: set(() => { S.io = "MD"; }) },
-        { label: "LineI/LineO", run: set(() => { S.io = "LL"; }) }, { label: "LineI/DecimalO", run: set(() => { S.io = "LD"; }) },
-      ]) },
-      { label: "Angle Unit", run: () => this.list("Angle Unit", [
-        { label: "Degree", run: set(() => { S.angle = "deg"; }) }, { label: "Radian", run: set(() => { S.angle = "rad"; }) }, { label: "Gradian", run: set(() => { S.angle = "gra"; }) },
-      ]) },
-      { label: "Number Format", run: () => this.list("Number Format", [
-        { label: "Fix", run: () => fixSci("fix") }, { label: "Sci", run: () => fixSci("sci") },
-        { label: "Norm", run: () => this.list("Norm 1~2?", [{ label: "Norm 1", run: set(() => { S.fmt = { kind: "norm", n: 1 }; }) }, { label: "Norm 2", run: set(() => { S.fmt = { kind: "norm", n: 2 }; }) }]) },
-      ]) },
-      { label: "Engineer Symbol", run: () => this.list("Engineer Symbol", [{ label: "On", run: set(() => { S.engSym = true; }) }, { label: "Off", run: set(() => { S.engSym = false; }) }]) },
-      { label: "Fraction Result", run: () => this.list("Fraction Result", [{ label: "ab/c", run: set(() => { S.mixed = true; }) }, { label: "d/c", run: set(() => { S.mixed = false; }) }]) },
-      { label: "Complex", run: () => this.list("Complex", [{ label: "a+bi", run: set(() => { S.polar = false; }) }, { label: "r∠θ", run: set(() => { S.polar = true; }) }]) },
-      { label: "Statistics", run: () => this.list("Frequency?", [{ label: "On", run: set(() => { S.freq = true; }) }, { label: "Off", run: set(() => { S.freq = false; }) }]) },
-      { label: "Spreadsheet", run: () => this.list("Spreadsheet", [
-        { label: "Auto Calc", run: () => this.list("Auto Calc", [{ label: "On", run: set(() => { S.autoCalc = true; }) }, { label: "Off", run: set(() => { S.autoCalc = false; }) }]) },
-        { label: "Show Cell", run: () => this.list("Show Cell", [{ label: "Formula", run: set(() => { S.showFormula = true; }) }, { label: "Value", run: set(() => { S.showFormula = false; }) }]) },
-      ]) },
-      { label: "Equation/Func", run: () => this.list("Complex Roots", [{ label: "On", run: set(() => { S.cplxRoots = true; }) }, { label: "Off", run: set(() => { S.cplxRoots = false; }) }]) },
-      { label: "Table", run: () => this.list("Table", [{ label: "f(x)", run: set(() => { S.tableG = false; }) }, { label: "f(x),g(x)", run: set(() => { S.tableG = true; }) }]) },
-      { label: "Decimal Mark", run: () => this.list("Decimal Mark", [{ label: "Dot", run: set(() => { S.decComma = false; }) }, { label: "Comma", run: set(() => { S.decComma = true; }) }]) },
-    ]);
+    const digits = (title: string, kind: "fix" | "sci") => this.push({
+      t: "list", title, page: 0, sel: 0, back: () => {}, zero: true, cols: 2,
+      items: Array.from({ length: 10 }, (_, i) => ({ label: "", run: set(() => { S.fmt = { kind, n: i }; }) })),
+    });
+    const onOff = (title: string, f: (on: boolean) => void) => this.list(title, [{ label: "ON", run: set(() => f(true)) }, { label: "OFF", run: set(() => f(false)) }], undefined, 2);
+    const pad: ListItem = { label: "", run: () => {} };
+    this.list(undefined, [
+      { label: "MthIO", run: () => this.list(undefined, [{ label: "MathO", run: set(() => { S.io = "MM"; }) }, { label: "LineO", run: set(() => { S.io = "MD"; }) }], undefined, 2) },
+      { label: "LineIO", run: set(() => { S.io = "LL"; }) },
+      { label: "Deg", run: set(() => { S.angle = "deg"; }) }, { label: "Rad", run: set(() => { S.angle = "rad"; }) }, { label: "Gra", run: set(() => { S.angle = "gra"; }) },
+      { label: "Fix", run: () => digits("Fix 0~9?", "fix") }, { label: "Sci", run: () => digits("Sci 0~9?", "sci") },
+      { label: "Norm", run: () => this.list("Norm 1~2?", [{ label: "", run: set(() => { S.fmt = { kind: "norm", n: 1 }; }) }, { label: "", run: set(() => { S.fmt = { kind: "norm", n: 2 }; }) }], undefined, 2) },
+      { label: "ab/c", run: set(() => { S.mixed = true; }) }, { label: "d/c", run: set(() => { S.mixed = false; }) },
+      { label: "CMPLX", run: () => this.list(undefined, [{ label: "a+bi", run: set(() => { S.polar = false; }) }, { label: "r∠θ", run: set(() => { S.polar = true; }) }], undefined, 2) },
+      { label: "STAT", run: () => onOff("Frequency?", (on) => { S.freq = on; }) },
+      { label: "TABLE", run: () => this.list(undefined, [{ label: "f(x)", run: set(() => { S.tableG = false; }) }, { label: "f(x),g(x)", run: set(() => { S.tableG = true; }) }], undefined, 2) },
+      { label: "Disp", run: () => this.list(undefined, [{ label: "Dot", run: set(() => { S.decComma = false; }) }, { label: "Comma", run: set(() => { S.decComma = true; }) }], undefined, 2) },
+      { label: "↕CONT▶", run: () => this.home() }, pad,
+    ], undefined, 2);
   }
   private openReset() {
-    const confirm = (label: string, f: () => void) => () => this.list(`${label}?`, [{ label: "Yes", run: () => { f(); this.home(); this.push({ t: "msg", lines: ["Reset " + label, "", "Press [AC] key"], back: () => {} }); } }, { label: "No", run: () => this.home() }]);
-    this.list("Reset", [
-      { label: "Setup Data", run: confirm("Setup Data", () => { this.setup = { ...DEFAULT_SETUP }; }) },
-      { label: "Variable Memory", run: confirm("Variable Memory", () => this.clearVars()) },
-      { label: "Initialize All", run: confirm("All", () => { this.setup = { ...DEFAULT_SETUP }; this.clearVars(); this.mode = "COMP"; this.hist = []; this.ed = emptyEd(); this.result = null; }) },
-    ]);
+    const confirm = (what: string, f: () => void) => () => {
+      this.home();
+      this.push({ t: "msg", lines: [`Clear ${what}?`, "", "[=] :Yes", "[AC] :Cancel"], back: () => {}, yes: () => { f(); this.push({ t: "msg", lines: [`Clear ${what}`, "", "Press [AC] Key"], back: () => {} }); } });
+    };
+    this.list("CLR", [
+      { label: "Setup", run: confirm("Setup", () => { this.setup = { ...DEFAULT_SETUP }; }) },
+      { label: "Memory", run: confirm("Memory", () => this.clearVars()) },
+      { label: "All", run: confirm("All", () => { this.setup = { ...DEFAULT_SETUP }; this.clearVars(); this.mode = "COMP"; this.hist = []; this.ed = emptyEd(); this.result = null; }) },
+    ], undefined, 2);
   }
   private clearVars() {
     for (const k of Object.keys(this.vars)) this.vars[k] = ratNum(0);
@@ -742,6 +768,37 @@ export class Casio {
   }
   private openConv() {
     this.list("Conversions", CONVS.map(([label, f]) => ({ label, run: () => this.insertTok(tok(`conv:${f}:${label}`)) })));
+  }
+  private openHyp() {
+    const T = (v: string) => () => this.insertTok(tok(v));
+    this.list(undefined, [
+      { label: "sinh", run: T("sinh(") }, { label: "cosh", run: T("cosh(") }, { label: "tanh", run: T("tanh(") },
+      { label: "sinh⁻¹", run: T("asinh(") }, { label: "cosh⁻¹", run: T("acosh(") }, { label: "tanh⁻¹", run: T("atanh(") },
+    ], undefined, 2);
+  }
+  /** SHIFT 1 (STAT), 2 (CMPLX), 3 (BASE), 4 (MATRIX), 5 (VECTOR) — only inside their own mode. */
+  private modeMenu(act: string) {
+    const T = (v: string) => () => this.insertTok(tok(v));
+    const pad: ListItem = { label: "", run: () => {} };
+    if (act === "STATMENU" && this.mode === "STAT") return this.list(undefined, this.statOptn(), undefined, 2);
+    if (act === "CMPLXMENU" && this.mode === "CMPLX") return this.list(undefined, [
+      { label: "arg", run: T("Arg(") }, { label: "Conjg", run: T("Conjg(") }, { label: "▶r∠θ", run: () => this.complexForm(true) }, { label: "▶a+bi", run: () => this.complexForm(false) },
+    ], undefined, 2);
+    if (act === "BASEMENU" && this.mode === "BASE") return this.list(undefined, [
+      { label: "and", run: T("and") }, { label: "or", run: T("or") }, { label: "xnor", run: T("xnor") }, { label: "xor", run: T("xor") },
+      { label: "Not", run: T("Not(") }, { label: "Neg", run: T("Neg(") }, pad, pad,
+      { label: "d", run: T("d") }, { label: "h", run: T("h") }, { label: "b", run: T("b") }, { label: "o", run: T("o") },
+    ], undefined, 2);
+    if (act === "MATMENU" && this.mode === "MAT") return this.list(undefined, [
+      { label: "Dim", run: () => this.defineMatrix() }, { label: "Data", run: () => this.pickMat((n) => this.editMatrix(n)) },
+      { label: "MatA", run: T("MatA") }, { label: "MatB", run: T("MatB") }, { label: "MatC", run: T("MatC") }, { label: "MatAns", run: T("MatAns") },
+      { label: "det", run: T("det(") }, { label: "Trn", run: T("Trn(") },
+    ], undefined, 2);
+    if (act === "VCTMENU" && this.mode === "VCT") return this.list(undefined, [
+      { label: "Dim", run: () => this.defineVector() }, { label: "Data", run: () => this.pickVct((n) => this.editVector(n)) },
+      { label: "VctA", run: T("VctA") }, { label: "VctB", run: T("VctB") }, { label: "VctC", run: T("VctC") }, { label: "VctAns", run: T("VctAns") },
+      { label: "Dot", run: T("·") },
+    ], undefined, 2);
   }
   private openOptn() {
     const T = (v: string) => () => this.insertTok(tok(v));
@@ -770,17 +827,6 @@ export class Casio {
       { label: "and", run: T("and") }, { label: "or", run: T("or") }, { label: "xor", run: T("xor") }, { label: "xnor", run: T("xnor") },
       { label: "Not", run: T("Not(") }, { label: "Neg", run: T("Neg(") },
       { label: "Decimal (d)", run: T("d") }, { label: "Hexadecimal (h)", run: T("h") }, { label: "Binary (b)", run: T("b") }, { label: "Octal (o)", run: T("o") },
-    ];
-    if (this.mode === "MAT") items = [
-      { label: "Define Matrix", run: () => this.defineMatrix(false) }, { label: "Edit Matrix", run: () => this.pickMat("Edit Matrix", (n) => this.editMatrix(n)) },
-      ...["A", "B", "C", "D", "Ans"].map((n) => ({ label: `Mat${n}`, run: T(`Mat${n}`) })),
-      { label: "Determinant", run: T("det(") }, { label: "Transposition", run: T("Trn(") }, { label: "Identity", run: T("Identity(") },
-      { label: "Row Echelon Form", run: T("Ref(") }, { label: "Reduced Row Echelon", run: T("Rref(") },
-    ];
-    if (this.mode === "VCT") items = [
-      { label: "Define Vector", run: () => this.defineVector(false) }, { label: "Edit Vector", run: () => this.pickVct("Edit Vector", (n) => this.editVector(n)) },
-      ...["A", "B", "C", "D", "Ans"].map((n) => ({ label: `Vct${n}`, run: T(`Vct${n}`) })),
-      { label: "Dot Product", run: T("·") }, { label: "Angle", run: T("Angle(") }, { label: "Unit Vector", run: T("UnitV(") },
     ];
     if (this.mode === "STAT") items = this.statOptn();
     if (this.mode === "SHEET") return this.sheetOptn();
@@ -852,61 +898,51 @@ export class Casio {
   }
 
   /* ------------------------------ Matrix --------------------------------- */
-  private pickMat(title: string, f: (n: string) => void) {
-    this.list(title, ["A", "B", "C", "D"].map((n) => {
-      const m = this.mats[n];
-      return { label: `Mat${n}${m ? ` ${m.r.length}×${m.r[0].length}` : ":"}`, run: () => f(n) };
-    }));
+  private pickMat(f: (n: string) => void) {
+    this.list("Matrix?", ["A", "B", "C"].map((n) => ({ label: `Mat${n}`, run: () => f(n) })), undefined, 2);
   }
-  private defineMatrix(initial: boolean) {
-    this.pickMat("Define Matrix", (n) => {
-      this.list("Number of Rows?", [1, 2, 3, 4].map((rows) => ({
-        label: `${rows} Row${rows > 1 ? "s" : ""}`,
-        run: () => this.list("Number of Columns?", [1, 2, 3, 4].map((cols) => ({
-          label: `${cols} Column${cols > 1 ? "s" : ""}`,
-          run: () => { this.mats[n] = { k: "m", r: Array.from({ length: rows }, () => Array.from({ length: cols }, () => ratNum(0))) }; this.home(); this.editMatrix(n); },
-        }))),
-      })));
+  private defineMatrix() {
+    this.pickMat((n) => {
+      const dims: [number, number][] = [[3, 3], [3, 2], [3, 1], [2, 3], [2, 2], [2, 1], [1, 3], [1, 2]];
+      this.list(`Mat${n}(m×n) m×n?`, dims.map(([rows, cols]) => ({
+        label: `${rows}×${cols}`,
+        run: () => { this.mats[n] = { k: "m", r: Array.from({ length: rows }, () => Array.from({ length: cols }, () => ratNum(0))) }; this.home(); this.editMatrix(n); },
+      })), undefined, 2);
     });
-    void initial;
   }
   private editMatrix(n: string) {
     this.home();
     const m = this.mats[n];
-    if (!m) return this.defineMatrix(false);
+    if (!m) return this.defineMatrix();
     const g: Grid = {
       title: `Mat${n}`, cols: m.r[0].map((_, j) => String(j + 1)), rows: m.r.length,
       cell: (r, c) => cellStr(m.r[r][c]), cellNodes: (r, c) => this.exactCell(m.r[r][c]), sel: [0, 0],
       set: (r, c, ed) => { const v = evaluate(ed.nodes, this.ctx()); if (!isNum(v)) throw mathErr(); m.r[r][c] = v; },
-      ac: () => { this.home(); }, optn: () => this.openOptn(),
+      ac: () => { this.home(); }, optn: () => { this.home(); this.modeMenu("MATMENU"); },
     };
     g.footer = () => numNodes(m.r[g.sel[0]][g.sel[1]], this.outOpts());
     this.push({ t: "grid", g });
   }
   /* ------------------------------ Vector --------------------------------- */
-  private pickVct(title: string, f: (n: string) => void) {
-    this.list(title, ["A", "B", "C", "D"].map((n) => {
-      const v = this.vcts[n];
-      return { label: `Vct${n}${v ? `:${v.v.length}` : ":"}`, run: () => f(n) };
-    }));
+  private pickVct(f: (n: string) => void) {
+    this.list("Vector?", ["A", "B", "C"].map((n) => ({ label: `Vct${n}`, run: () => f(n) })), undefined, 2);
   }
-  private defineVector(initial: boolean) {
-    this.pickVct("Define Vector", (n) => {
-      this.list("Dimension?", [2, 3].map((d) => ({
-        label: `${d} Dimensions`,
+  private defineVector() {
+    this.pickVct((n) => {
+      this.list(`Vct${n}(m) m?`, [3, 2].map((d) => ({
+        label: String(d),
         run: () => { this.vcts[n] = { k: "v", v: Array.from({ length: d }, () => ratNum(0)) }; this.home(); this.editVector(n); },
-      })));
+      })), undefined, 2);
     });
-    void initial;
   }
   private editVector(n: string) {
     this.home();
     const v = this.vcts[n];
-    if (!v) return this.defineVector(false);
+    if (!v) return this.defineVector();
     const g: Grid = {
       title: `Vct${n}`, cols: v.v.map((_, j) => String(j + 1)), rows: 1, cell: (_, c) => cellStr(v.v[c]), cellNodes: (_, c) => this.exactCell(v.v[c]), sel: [0, 0],
       set: (_, c, ed) => { const x = evaluate(ed.nodes, this.ctx()); if (!isNum(x)) throw mathErr(); v.v[c] = x; },
-      ac: () => this.home(), optn: () => this.openOptn(),
+      ac: () => this.home(), optn: () => { this.home(); this.modeMenu("VCTMENU"); },
     };
     g.footer = () => numNodes(v.v[g.sel[1]], this.outOpts());
     this.push({ t: "grid", g });
@@ -914,15 +950,16 @@ export class Casio {
 
   /* ------------------------------ Statistics ------------------------------ */
   private selectStatType() {
-    this.list("Select Type", STAT_TYPES.map((t) => ({ label: t.label, run: () => { this.statType = t.id; this.statRows = []; this.home(); this.statEditor(); } })), undefined, 2);
+    const ES = ["1-VAR", "A+BX", "_+CX²", "ln X", "e^X", "A•B^X", "A•X^B", "1/X"];
+    this.list(undefined, STAT_TYPES.map((t, i) => ({ label: ES[i], run: () => { this.statType = t.id; this.statRows = []; this.home(); this.statEditor(); } })), undefined, 2);
   }
   private statEditor() {
     const two = this.statType !== "1";
-    const cols = ["x", ...(two ? ["y"] : []), ...(this.setup.freq ? ["Freq"] : [])];
+    const cols = ["X", ...(two ? ["Y"] : []), ...(this.setup.freq ? ["FREQ"] : [])];
     const rows = this.statRows;
-    const key = (c: number) => (cols[c] === "x" ? "x" : cols[c] === "y" ? "y" : "f") as "x" | "y" | "f";
+    const key = (c: number) => (cols[c] === "X" ? "x" : cols[c] === "Y" ? "y" : "f") as "x" | "y" | "f";
     const g: Grid = {
-      cols, rows: rows.length, canGrow: true, maxRows: two ? 80 : 160,
+      cols, rows: rows.length, canGrow: true, maxRows: this.setup.freq ? (two ? 26 : 40) : two ? 40 : 80,
       cell: (r, c) => { const row = rows[r]; if (!row) return ""; const v = row[key(c)]; return v ? cellStr(v) : ""; },
       sel: [0, 0],
       set: (r, c, ed) => {
@@ -935,11 +972,7 @@ export class Casio {
       delRow: (r) => { if (r < rows.length) { rows.splice(r, 1); g.rows = rows.length; if (g.sel[0] > rows.length) g.sel = [rows.length, g.sel[1]]; } },
       insRow: (r) => { if (r < rows.length) { rows.splice(r, 0, { x: ratNum(0), y: ratNum(0), f: ratNum(1) }); g.rows = rows.length; } },
       ac: () => this.home(),
-      optn: () => this.list(undefined, [
-        { label: "Select Type", run: () => this.selectStatType() },
-        { label: two ? "2-Variable Calc" : "1-Variable Calc", run: () => this.statSummary() },
-        ...(two ? [{ label: "Regression Calc", run: () => this.statRegression() }] : []),
-      ]),
+      optn: () => this.list(undefined, this.statOptn(), undefined, 2),
     };
     g.footer = () => {
       const row = rows[g.sel[0]];
@@ -969,25 +1002,22 @@ export class Casio {
   private statOptn(): ListItem[] {
     const T = (v: string) => () => this.insertTok(tok(v));
     const two = this.statType !== "1";
-    const V = (n: string) => ({ label: n, run: T(`stat:${n}`) });
-    const items: ListItem[] = [
-      { label: "Select Type", run: () => this.selectStatType() },
+    const V = (n: string, label = n) => ({ label, run: T(`stat:${n}`) });
+    const sums = two ? [V("Σx²"), V("Σx"), V("Σy²"), V("Σy"), V("Σxy"), V("Σx³"), V("Σx²y"), V("Σx⁴")] : [V("Σx²"), V("Σx")];
+    const vars = two ? [V("n"), V("x̄"), V("σx", "xσn"), V("sx", "xσn-1"), V("ȳ"), V("σy", "yσn"), V("sy", "yσn-1")] : [V("n"), V("x̄"), V("σx", "xσn"), V("sx", "xσn-1")];
+    const mm = two ? [V("min(x)", "minX"), V("max(x)", "maxX"), V("min(y)", "minY"), V("max(y)", "maxY")] : [V("min(x)", "minX"), V("max(x)", "maxX"), V("Q₁", "Q1"), V("Med", "med"), V("Q₃", "Q3")];
+    const reg = this.statType === "quad"
+      ? [V("a", "A"), V("b", "B"), V("c", "C"), { label: "x̂1", run: T("x̂₁") }, { label: "x̂2", run: T("x̂₂") }, { label: "ŷ", run: T("ŷ") }]
+      : [V("a", "A"), V("b", "B"), V("r"), { label: "x̂", run: T("x̂") }, { label: "ŷ", run: T("ŷ") }];
+    const sub = (items: ListItem[]) => () => this.list(undefined, items, undefined, 2);
+    return [
+      { label: "Type", run: () => this.selectStatType() },
       { label: "Data", run: () => { this.home(); this.statEditor(); } },
-      { label: two ? "2-Variable Calc" : "1-Variable Calc", run: () => this.statSummary() },
+      { label: "Sum", run: sub(sums) },
+      { label: "Var", run: sub(vars) },
+      two ? { label: "Reg", run: sub(reg) } : { label: "Distr", run: sub([{ label: "P(", run: T("P(") }, { label: "Q(", run: T("Q(") }, { label: "R(", run: T("R(") }, { label: "▶t", run: T("▶t") }]) },
+      { label: "MinMax", run: sub(mm) },
     ];
-    if (two) items.push({ label: "Regression Calc", run: () => this.statRegression() });
-    items.push(
-      { label: "Summation", run: () => this.list("Summation", (two ? ["Σx", "Σx²", "Σy", "Σy²", "Σxy", "Σx³", "Σx²y", "Σx⁴"] : ["Σx", "Σx²"]).map(V), undefined, 2) },
-      { label: "Variable", run: () => this.list("Variable", (two ? ["x̄", "σ²x", "σx", "s²x", "sx", "n", "ȳ", "σ²y", "σy", "s²y", "sy"] : ["x̄", "σ²x", "σx", "s²x", "sx", "n"]).map(V), undefined, 2) },
-      { label: "Min/Max", run: () => this.list("Min/Max", (two ? ["min(x)", "max(x)", "min(y)", "max(y)"] : ["min(x)", "Q₁", "Med", "Q₃", "max(x)"]).map(V), undefined, 2) },
-    );
-    if (two) items.push({ label: "Regression", run: () => this.list("Regression", [
-      ...(this.statType === "quad" ? ["a", "b", "c"] : ["a", "b", "r"]).map(V),
-      ...(this.statType === "quad" ? [{ label: "x̂₁", run: T("x̂₁") }, { label: "x̂₂", run: T("x̂₂") }] : [{ label: "x̂", run: T("x̂") }]),
-      { label: "ŷ", run: T("ŷ") },
-    ], undefined, 2) });
-    else items.push({ label: "Norm Dist", run: () => this.list("Norm Dist", [{ label: "P(", run: T("P(") }, { label: "Q(", run: T("Q(") }, { label: "R(", run: T("R(") }, { label: "▶t", run: T("▶t") }], undefined, 2) });
-    return items;
   }
   private statSummary() {
     const v = this.statData();
@@ -1008,6 +1038,7 @@ export class Casio {
   }
   private outKey(s: Extract<Screen, { t: "out" }>, act: string) {
     if (act === "UP") { s.sel = Math.max(0, s.sel - 1); return; }
+    if (act === "DOWN" && s.sel === s.lines.length - 1 && s.next) { this.screens.pop(); s.next(); return; }
     if (act === "DOWN") { s.sel = Math.min(s.lines.length - 1, s.sel + 1); return; }
     if (act === "EQ" && s.next) { if (s.sel < s.lines.length - 1) s.sel++; else { this.screens.pop(); s.next(); } return; }
     if (act === "AC" || act === "EQ") { this.screens.pop(); s.back(); }
@@ -1228,14 +1259,14 @@ export class Casio {
     this.home();
     this.promptEd = fromNodes(this.tableF);
     this.push({
-      t: "prompt", label: "f(x)=", value: [], raw: true,
+      t: "prompt", label: "f(X)=", value: [], raw: true,
       cancel: () => this.openTable(),
       done: () => {
         this.tableF = this.lastPromptEd?.nodes ?? [];
         if (!this.tableF.length) return this.openTable();
         if (!this.setup.tableG) return this.tableRangeForm();
         this.promptEd = fromNodes(this.tableG);
-        this.push({ t: "prompt", label: "g(x)=", value: [], raw: true, cancel: () => this.openTable(), done: () => { this.tableG = this.lastPromptEd?.nodes ?? []; this.tableRangeForm(); } });
+        this.push({ t: "prompt", label: "g(X)=", value: [], raw: true, cancel: () => this.openTable(), done: () => { this.tableG = this.lastPromptEd?.nodes ?? []; this.tableRangeForm(); } });
       },
     });
   }
@@ -1243,6 +1274,14 @@ export class Casio {
   private tableRangeForm() {
     const r = this.tableRange;
     const vals = [r.start, r.end, r.step];
+    const ask = (i: number) => {
+      if (i === 3) { this.home(); return g.exec!(); }
+      this.push({
+        t: "prompt", label: ["Start", "End", "Step"][i], value: numNodes(vals[i], this.outOpts()),
+        cancel: () => { this.home(); this.openTable(); },
+        done: (v) => { this.screens.pop(); if (v) vals[i] = v; ask(i + 1); },
+      });
+    };
     const g: Grid = {
       title: "Table Range", cols: [""], rowLabels: ["Start", "End", "Step"], rows: 3, vertical: true, sel: [0, 0], cell: (i) => cellStr(vals[i], 10),
       set: (i, _c, ed) => { const v = evaluate(ed.nodes, this.ctx()); if (!isNum(v)) throw mathErr(); vals[i] = v; },
@@ -1251,15 +1290,16 @@ export class Casio {
         [r.start, r.end, r.step] = vals;
         if (r.step.re.lte(0) || r.end.re.lt(r.start.re)) throw mathErr();
         const n = r.end.re.sub(r.start.re).div(r.step.re).floor().toNumber() + 1;
-        const max = this.setup.tableG ? 30 : 45;
+        const max = this.setup.tableG ? 20 : 30;
         if (n > max) throw new CalcError("Range ERROR");
         const xs: Num[] = Array.from({ length: n }, (_, i) => num(r.start.re.add(r.step.re.mul(i))));
         const f = (nodes: Node[], x: Num) => { const c = this.ctx(); c.vars.x = x; try { const v = evaluate(nodes, c); return isNum(v) ? cellStr(v) : "ERROR"; } catch { return "ERROR"; } };
         const fs = xs.map((x) => f(this.tableF, x)), gs = this.setup.tableG ? xs.map((x) => f(this.tableG, x)) : [];
         const tg: Grid = {
-          cols: ["x", "f(x)", ...(this.setup.tableG ? ["g(x)"] : [])], rows: n, readOnly: true, sel: [0, 0],
+          cols: ["X", "F(X)", ...(this.setup.tableG ? ["G(X)"] : [])], rows: n, readOnly: true, sel: [0, 0],
           cell: (i, c) => (c === 0 ? cellStr(xs[i]) : c === 1 ? fs[i] : gs[i]),
-          ac: () => { this.home(); this.tableRangeForm(); },
+          ac: () => this.openTable(),
+          exec: () => this.tableRangeForm(),
         };
         tg.footer = () => {
           const [i, c] = tg.sel;
@@ -1271,14 +1311,16 @@ export class Casio {
       },
     };
     this.home();
-    this.push({ t: "grid", g });
+    ask(0);
   }
 
   /* ---------------------------- Equation/Func ----------------------------- */
   private selectEqn() {
-    this.list("Equation/Func", [
-      { label: "Simul Equation", run: () => this.list("Number of Unknowns?", [2, 3, 4].map((n) => ({ label: `${n} Unknowns`, run: () => this.coefGrid("simul", n) }))) },
-      { label: "Polynomial", run: () => this.list("Degree?", [2, 3, 4].map((n) => ({ label: `ax${"²³⁴"[n - 2]}+…`, run: () => this.coefGrid("poly", n) }))) },
+    this.list(undefined, [
+      { label: "anX+bnY=cn", run: () => this.coefGrid("simul", 2) },
+      { label: "anX+bnY+cnZ=dn", run: () => this.coefGrid("simul", 3) },
+      { label: "aX²+bX+c=0", run: () => this.coefGrid("poly", 2) },
+      { label: "aX³+bX²+cX+d=0", run: () => this.coefGrid("poly", 3) },
     ]);
   }
   private coefGrid(kind: "simul" | "poly" | "ineq", n: number, op?: ">" | "<" | "≥" | "≤") {
@@ -1289,11 +1331,10 @@ export class Casio {
     if (!this.coefStore[key]) this.coefStore[key] = Array.from({ length: rows }, () => cols.map(() => ratNum(0)));
     const m = this.coefStore[key];
     const g: Grid = {
-      title: kind === "simul" ? undefined : kind === "poly" ? `ax${"²³⁴"[n - 2]}+…=0` : `${op}0`,
+      title: undefined,
       cols, rows, sel: [0, 0], cell: (r, c) => cellStr(m[r][c]),
       set: (r, c, ed) => { const v = evaluate(ed.nodes, this.ctx()); if (!isNum(v)) throw mathErr(); m[r][c] = v; },
-      ac: () => {},
-      optn: () => this.list(undefined, [{ label: "Clear", run: () => { this.coefStore[key] = undefined as unknown as Num[][]; this.coefGrid(kind, n, op); } }]),
+      ac: () => { for (const row of m) row.fill(ratNum(0)); },
       exec: () => (kind === "simul" ? this.solveSimul(m) : kind === "poly" ? this.solvePoly(m[0]) : this.solveIneq(m[0], op!)),
     };
     g.footer = () => numNodes(m[g.sel[0]][g.sel[1]], this.outOpts());
@@ -1303,7 +1344,7 @@ export class Casio {
   private solveSimul(m: Num[][]) {
     const r = simul(m);
     if (typeof r === "string") { this.push({ t: "msg", lines: [r, "", "[AC]:Back"], back: () => {} }); return; }
-    const names = ["x", "y", "z", "t"];
+    const names = ["X", "Y", "Z"];
     this.showOut(r.map((v, i) => ({ label: `${names[i]}=`, nodes: numNodes(v, this.outOpts()) })), () => {}, () => {});
   }
   private solvePoly(c: Num[]) {
@@ -1314,11 +1355,11 @@ export class Casio {
       if (!reals.length) lines.push({ label: "No Real Roots", text: "" });
       roots = reals;
     }
-    roots.forEach((r, i) => lines.push({ label: `x${"₁₂₃₄"[i]}=`, nodes: numNodes(r, this.outOpts()) }));
+    roots.forEach((r, i) => lines.push({ label: `X${i + 1}=`, nodes: numNodes(r, this.outOpts()) }));
     if (c.length === 3) {
       const e = quadExtremum(c[0], c[1], c[2]);
       const w = e.max ? "Maximum" : "Minimum";
-      lines.push({ label: `x-Value ${w}=`, nodes: numNodes(e.x, this.outOpts()) }, { label: `y-Value ${w}=`, nodes: numNodes(e.y, this.outOpts()) });
+      lines.push({ label: `X-Value ${w}=`, nodes: numNodes(e.x, this.outOpts()) }, { label: `Y-Value ${w}=`, nodes: numNodes(e.y, this.outOpts()) });
     }
     this.showOut(lines, () => {}, () => {});
   }
@@ -1419,3 +1460,5 @@ function shiftRefs(nodes: Node[], dr: number, dc: number): Node[] {
   return out;
 }
 void decToFrac; void exRat;
+
+const up = (v: string) => (v === "x" ? "X" : v === "y" ? "Y" : v);

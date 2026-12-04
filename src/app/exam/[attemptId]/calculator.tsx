@@ -12,7 +12,7 @@ import { Casio, CasioCalculator } from "@/components/casio/casio";
 
 type Box = { x: number; y: number; w: number; h: number };
 const NORMAL = { w: 520, h: 600 };
-const CASIO = { w: 380, h: 700 };
+const CASIO = { w: 370, h: 690 };
 export type CalcKind = "graph" | "casio";
 const MIN = { w: 360, h: 380 };
 const HEADER = 56; // exam top bar
@@ -97,12 +97,12 @@ export function CalculatorPanel({ attemptId, open, onClose, kinds = ["graph"] }:
           <span className="flex rounded bg-white/10 p-0.5 text-xs font-semibold">
             {kinds.map((k) => (
               <button key={k} type="button" onClick={() => switchKind(k)} aria-pressed={kind === k} className={cn("rounded px-2 py-1", kind === k ? "bg-white text-[#1e1e1e]" : "text-white/80 hover:text-white")}>
-                {k === "graph" ? "Graphing" : "fx-991EX"}
+                {k === "graph" ? "Graphing" : "fx-991ES PLUS"}
               </button>
             ))}
           </span>
         ) : (
-          <span className="text-sm font-semibold">{kind === "casio" ? "Calculator · fx-991EX" : "Calculator"}</span>
+          <span className="text-sm font-semibold">{kind === "casio" ? "Calculator · fx-991ES PLUS" : "Calculator"}</span>
         )}
         <span aria-hidden className="mx-auto grid grid-cols-3 gap-[3px] opacity-70">
           {Array.from({ length: 6 }, (_, i) => (

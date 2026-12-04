@@ -288,7 +288,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
   const stacked = payload.exam.subject.code === "est1-literacy" && groupQuestions.length > 1;
   // SAT Math: Bluebook's Desmos calculator and reference sheet.
   const satMath = payload.exam.subject.code === "sat-math";
-  // Every math exam gets the Casio fx-991EX; SAT keeps Desmos alongside it.
+  // Every math exam gets the Casio fx-991ES PLUS; SAT keeps Desmos alongside it.
   const mathExam = /math/.test(payload.exam.subject.code);
   const [calcOpen, setCalcOpen] = useState(false);
   const [refOpen, setRefOpen] = useState(false);

@@ -1,5 +1,5 @@
 import { type Node, type Tpl, type Val, isMat, isVec, tok } from "./expr";
-import { D, type Dec, type Exact, type Num, type NumFormat, type Rat, decToFrac, exAsRat, fmtReal, fracFits, isReal, surdFits, surdParts } from "./num";
+import { CalcError, D, type Dec, type Exact, type Num, type NumFormat, type Rat, decToFrac, exAsRat, fmtReal, fracFits, isReal, surdFits, surdParts } from "./num";
 
 export type OutOpts = {
   mathO: boolean; // Natural (fraction/√/π) output
@@ -160,8 +160,10 @@ function guessEx(x: Dec, o: OutOpts): Exact | null {
 
 export function baseNodes(x: Dec, radix: 2 | 8 | 16): Node[] {
   let n = BigInt(x.trunc().toFixed(0));
-  if (n < 0n) n = BigInt.asUintN(32, n);
-  const pad = radix === 16 ? 8 : radix === 8 ? 11 : 32;
+  // fx-991ES PLUS: binary is 16-bit (−32768…32767), octal/hex are 32-bit
+  if (radix === 2 && (n > 32767n || n < -32768n)) throw new CalcError("Math ERROR");
+  n = BigInt.asUintN(radix === 2 ? 16 : 32, n);
+  const pad = radix === 16 ? 8 : radix === 8 ? 11 : 16;
   return chars(n.toString(radix).toUpperCase().padStart(pad, "0"));
 }
 
