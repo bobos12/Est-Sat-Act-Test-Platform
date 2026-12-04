@@ -288,6 +288,8 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
   const stacked = payload.exam.subject.code === "est1-literacy" && groupQuestions.length > 1;
   // SAT Math: Bluebook's Desmos calculator and reference sheet.
   const satMath = payload.exam.subject.code === "sat-math";
+  // Every math exam gets the Casio fx-991EX; SAT keeps Desmos alongside it.
+  const mathExam = /math/.test(payload.exam.subject.code);
   const [calcOpen, setCalcOpen] = useState(false);
   const [refOpen, setRefOpen] = useState(false);
   const questionBlocks = useRef<Record<string, HTMLDivElement | null>>({});
@@ -370,12 +372,8 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
   return (
     <div className={cn("flex h-dvh flex-col bg-paper", paper && `paper ${paperFont.variable}`)}>
       {drawing ? null : <SelectionToolbar onApply={hl.apply} />}
-      {satMath ? (
-        <>
-          <CalculatorPanel attemptId={attemptId} open={calcOpen} onClose={() => setCalcOpen(false)} />
-          <ReferenceSheet open={refOpen} onClose={() => setRefOpen(false)} />
-        </>
-      ) : null}
+      {mathExam ? <CalculatorPanel attemptId={attemptId} open={calcOpen} onClose={() => setCalcOpen(false)} kinds={satMath ? ["graph", "casio"] : ["casio"]} /> : null}
+      {satMath ? <ReferenceSheet open={refOpen} onClose={() => setRefOpen(false)} /> : null}
       {boardOn ? (
         <BoardToolbar
           settings={board}
@@ -420,7 +418,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
             {payload.sections.length > 1 && section ? ` · ${section.title}` : ""}
           </p>
         </div>
-        {satMath ? (
+        {mathExam ? (
           <>
             <button
               type="button"
@@ -434,7 +432,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="5" y="2" width="14" height="20" rx="2" /><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h4" /></svg>
               <span className="hidden sm:inline">Calculator</span>
             </button>
-            <button
+            {satMath ? <button
               type="button"
               onClick={() => setRefOpen((o) => !o)}
               aria-pressed={refOpen}
@@ -445,7 +443,7 @@ export function ExamRunner({ payload }: { payload: AttemptPayload }) {
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 4h12l4 4v12H4z" /><path d="M8 10h3M9.5 8.5v3M13 10h3M8 15l3 3M11 15l-3 3M13 16.5h3" /></svg>
               <span className="hidden sm:inline">Reference</span>
-            </button>
+            </button> : null}
           </>
         ) : null}
         <button

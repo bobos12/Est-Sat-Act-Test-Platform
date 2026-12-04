@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { GraphingCalculator } from "@/components/calculator/calculator";
+import { Casio, CasioCalculator } from "@/components/casio/casio";
 
 /* ------------------------------------------------------------------ */
 /* Graphing calculator in a Bluebook-style floating panel: draggable,  */
@@ -11,6 +12,8 @@ import { GraphingCalculator } from "@/components/calculator/calculator";
 
 type Box = { x: number; y: number; w: number; h: number };
 const NORMAL = { w: 520, h: 600 };
+const CASIO = { w: 380, h: 700 };
+export type CalcKind = "graph" | "casio";
 const MIN = { w: 360, h: 380 };
 const HEADER = 56; // exam top bar
 
@@ -22,7 +25,9 @@ function clampBox(b: Box): Box {
   return { w, h, x: Math.min(Math.max(b.x, 8), vw - w - 8), y: Math.min(Math.max(b.y, HEADER + 8), vh - h - 8) };
 }
 
-export function CalculatorPanel({ attemptId, open, onClose }: { attemptId: string; open: boolean; onClose: () => void }) {
+export function CalculatorPanel({ attemptId, open, onClose, kinds = ["graph"] }: { attemptId: string; open: boolean; onClose: () => void; kinds?: CalcKind[] }) {
+  const [kind, setKind] = useState<CalcKind>(kinds[0]);
+  const [casio] = useState(() => new Casio());
   const [expanded, setExpanded] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -33,8 +38,15 @@ export function CalculatorPanel({ attemptId, open, onClose }: { attemptId: strin
     if (!open) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- needs the viewport size, client only
     setMounted(true);
-    if (!box) setBox(clampBox({ x: 16, y: HEADER + 16, ...NORMAL }));
-  }, [open, box]);
+    if (!box) setBox(clampBox({ x: 16, y: HEADER + 16, ...(kind === "casio" ? CASIO : NORMAL) }));
+  }, [open, box, kind]);
+
+  const switchKind = (k: CalcKind) => {
+    if (k === kind) return;
+    setKind(k);
+    setExpanded(false);
+    setBox((b) => (b ? clampBox({ ...b, ...(k === "casio" ? CASIO : NORMAL) }) : b));
+  };
   useEffect(() => {
     const onResize = () => setBox((b) => (b ? clampBox(b) : b));
     window.addEventListener("resize", onResize);
@@ -81,24 +93,39 @@ export function CalculatorPanel({ attemptId, open, onClose }: { attemptId: strin
       style={box ? { left: box.x, top: box.y, width: box.w, height: box.h } : undefined}
     >
       <div onPointerDown={drag("move")} className="flex h-10 shrink-0 cursor-move touch-none select-none items-center bg-[#1e1e1e] px-3 text-white">
-        <span className="text-sm font-semibold">Calculator</span>
+        {kinds.length > 1 ? (
+          <span className="flex rounded bg-white/10 p-0.5 text-xs font-semibold">
+            {kinds.map((k) => (
+              <button key={k} type="button" onClick={() => switchKind(k)} aria-pressed={kind === k} className={cn("rounded px-2 py-1", kind === k ? "bg-white text-[#1e1e1e]" : "text-white/80 hover:text-white")}>
+                {k === "graph" ? "Graphing" : "fx-991EX"}
+              </button>
+            ))}
+          </span>
+        ) : (
+          <span className="text-sm font-semibold">{kind === "casio" ? "Calculator · fx-991EX" : "Calculator"}</span>
+        )}
         <span aria-hidden className="mx-auto grid grid-cols-3 gap-[3px] opacity-70">
           {Array.from({ length: 6 }, (_, i) => (
             <span key={i} className="h-[3px] w-[3px] rounded-full bg-white" />
           ))}
         </span>
-        <button type="button" onClick={toggleExpand} aria-label={expanded ? "Collapse calculator" : "Expand calculator"} className="flex h-7 items-center gap-1 rounded px-2 text-xs font-semibold hover:bg-white/15">
+        {kind === "graph" ? <button type="button" onClick={toggleExpand} aria-label={expanded ? "Collapse calculator" : "Expand calculator"} className="flex h-7 items-center gap-1 rounded px-2 text-xs font-semibold hover:bg-white/15">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             {expanded ? <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /> : <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />}
           </svg>
           {expanded ? "Collapse" : "Expand"}
-        </button>
+        </button> : null}
         <button type="button" onClick={onClose} aria-label="Close calculator" className="ml-1 flex h-7 w-7 items-center justify-center rounded hover:bg-white/15">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
-        {mounted ? <GraphingCalculator storageKey={`16h:calc2:${attemptId}`} /> : null}
+        {mounted && kinds.includes("graph") ? (
+          <div className={cn("h-full", kind !== "graph" && "hidden")}><GraphingCalculator storageKey={`16h:calc2:${attemptId}`} /></div>
+        ) : null}
+        {mounted && kinds.includes("casio") ? (
+          <div className={cn("h-full", kind !== "casio" && "hidden")}><CasioCalculator machine={casio} /></div>
+        ) : null}
       </div>
       <div onPointerDown={drag("resize")} aria-hidden className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none">
         <svg viewBox="0 0 16 16" className="h-4 w-4 text-ink-400"><path d="M14 6L6 14M14 10l-4 4" stroke="currentColor" strokeWidth="1.5" /></svg>

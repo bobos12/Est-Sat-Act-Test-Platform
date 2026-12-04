@@ -186,3 +186,26 @@ body.ts-protected img { -webkit-user-drag: none; }
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+
+/* Casio fx-991EX LCD (Natural Textbook Display) */
+.casio-lcd { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; font-variant-numeric: tabular-nums; }
+.casio-expr { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.casio-slot, .casio-row { display: inline-flex; align-items: center; }
+.casio-empty { min-width: 0.55em; min-height: 0.8em; outline: 1px dotted currentColor; outline-offset: -1px; margin: 0 1px; }
+.casio-small { font-size: 0.72em; }
+.casio-var { font-style: italic; }
+.casio-neg { font-size: 0.85em; margin-right: 0.05em; }
+.casio-frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1.05; }
+.casio-frac > span:first-child, .casio-frac > span:last-child { display: inline-flex; justify-content: center; padding: 0 1px; }
+.casio-bar { align-self: stretch; height: 1px; background: currentColor; margin: 1px 0; }
+.casio-rad { font-size: 1.05em; margin-right: -1px; }
+.casio-under { border-top: 1px solid currentColor; padding: 1px 1px 0; display: inline-flex; }
+.casio-sup { font-size: 0.72em; align-self: flex-start; margin-top: -0.35em; display: inline-flex; }
+.casio-sub { font-size: 0.72em; align-self: flex-end; margin-bottom: -0.3em; display: inline-flex; }
+.casio-idx { font-size: 0.65em; align-self: flex-start; margin-right: -2px; display: inline-flex; }
+.casio-bigop { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; margin-right: 2px; }
+.casio-bigop .casio-sym { font-size: 1.3em; line-height: 1; }
+.casio-lim { font-size: 0.65em; display: inline-flex; }
+.casio-evalbar { border-left: 1px solid currentColor; display: inline-flex; padding-left: 1px; align-self: stretch; align-items: flex-end; }
+.casio-caret { display: inline-block; width: 1.5px; height: 1em; background: currentColor; margin: 0 -0.75px; animation: casio-blink 1s steps(1) infinite; }
+@keyframes casio-blink { 50% { opacity: 0; } }
