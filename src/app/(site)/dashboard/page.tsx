@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AnnouncementFeed } from "@/components/announcements/announcements";
 import { CancelAttempt } from "@/components/dashboard/cancel-attempt";
 import { CountUp } from "@/components/dashboard/count-up";
+import { ExamSwitcher, type SwitcherTrack, type Tone } from "@/components/dashboard/exam-switcher";
 import { QuickStart } from "@/components/dashboard/quick-start";
 import { TimeLeft } from "@/components/dashboard/time-left";
 import { getAnnouncements } from "@/lib/announcements";
@@ -37,13 +37,22 @@ const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short
 const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); // YYYY-MM-DD
 const css = (vars: Record<string, string | number>) => vars as React.CSSProperties;
 
-/** Colours and icon per subject, so Math and Literacy never look alike. */
-function subjectStyle(code: string) {
-  if (/math/.test(code)) return { icon: "∑", chip: "bg-mark-50 text-mark-600", active: "bg-mark-500 text-white", bar: "bg-mark-500" };
-  if (/literacy|english|reading/.test(code)) return { icon: "Aa", chip: "bg-warning-50 text-warning-700", active: "bg-warning-700 text-white", bar: "bg-warning-500" };
-  if (/bio/.test(code)) return { icon: "🧬", chip: "bg-success-50 text-success-700", active: "bg-success-600 text-white", bar: "bg-success-600" };
-  if (/chem/.test(code)) return { icon: "⚗", chip: "bg-sky/15 text-ink-800", active: "bg-ink-950 text-white", bar: "bg-sky" };
-  return { icon: "✎", chip: "bg-paper-2 text-ink-700", active: "bg-ink-950 text-white", bar: "bg-ink-400" };
+/** Subjects kept off the dashboard. */
+const HIDDEN_SUBJECTS = ["est2-math2"];
+
+/** EST II subjects share one tab; everything else gets its own. */
+const tabKey = (code: string) => (code.startsWith("est2-") ? "est2" : code);
+
+function tabMeta(key: string, subject: Subject): { label: string; icon: string; tone: Tone } {
+  if (key === "est1-math") return { label: "EST I Math", icon: "∑", tone: "math" };
+  if (key === "est1-literacy") return { label: "EST I Literacy", icon: "Aa", tone: "lit" };
+  if (key === "est2") return { label: "EST II", icon: "II", tone: "est2" };
+  const label = subject.short_name || subject.name;
+  if (/math/.test(key)) return { label, icon: "∑", tone: "math" };
+  if (/literacy|english|reading/.test(key)) return { label, icon: "Aa", tone: "lit" };
+  if (/bio/.test(key)) return { label, icon: "🧬", tone: "bio" };
+  if (/chem/.test(key)) return { label, icon: "⚗", tone: "chem" };
+  return { label, icon: "✎", tone: "other" };
 }
 
 type Embedded<T> = T | T[] | null;
@@ -82,7 +91,7 @@ type Mine = {
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const viewer = await requireViewer("/dashboard");
   const supabase = await createClient();
-  const [{ data }, { data: subs }, exams, subjects, plans, announcements, sp] = await Promise.all([
+  const [{ data }, { data: subs }, allExams, subjects, plans, announcements, sp] = await Promise.all([
     supabase
       .from("exam_attempts")
       .select("id, exam_id, status, started_at, submitted_at, deadline_at, percent, correct_count, question_count, result_summary, exams(title, slug, score_scale, subjects(name))")
@@ -95,6 +104,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     getAnnouncements(),
     searchParams,
   ]);
+  const hiddenSubjects = new Set(subjects.filter((x) => HIDDEN_SUBJECTS.includes(x.code)).map((x) => x.id));
+  const exams = allExams.filter((e) => !hiddenSubjects.has(e.subject_id));
   const now = requestTime();
   const premium = viewer.hasPremium;
 
@@ -153,9 +164,6 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     .map((subject) => ({ subject, exams: exams.filter((e) => e.subject_id === subject.id) }))
     .filter((g) => g.exams.length);
   const trackExams = groups.flatMap((g) => g.exams);
-  const wantedSubject = typeof sp.subject === "string" ? sp.subject : undefined;
-  const lastSubject = attempts.map((a) => examById.get(a.exam_id)).find((e) => e && trackOfExam(e) === track)?.subject_id;
-  const group = groups.find((g) => g.subject.code === wantedSubject) ?? groups.find((g) => g.subject.id === lastSubject) ?? groups[0];
   const isDone = (e: CatalogExam) => (mine.get(e.id)?.tries ?? 0) > 0;
 
   // The one thing to do next.
@@ -179,6 +187,60 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     }
   const topics = [...topicMap.entries()].map(([topic, v]) => ({ topic, ...v, pct: v.total ? Math.round((100 * v.correct) / v.total) : 0 })).sort((x, y) => x.pct - y.pct);
   const trend = done.slice(0, 10).reverse().map((a) => ({ s: a.score!, d: dateFmt.format(new Date(a.started_at)) }));
+
+  // Every track and subject tab, pre-rendered so the switcher flips instantly.
+  const wantedSubject = typeof sp.subject === "string" ? sp.subject : undefined;
+  const switcher: SwitcherTrack[] = liveTracks.map((t) => {
+    const tGroups = subjects
+      .filter((x) => trackOfFamily(x.test_family) === t.key)
+      .map((subject) => ({ subject, exams: exams.filter((e) => e.subject_id === subject.id) }))
+      .filter((g) => g.exams.length);
+    const tabMap = new Map<string, typeof tGroups>();
+    for (const g of tGroups) {
+      const k = tabKey(g.subject.code);
+      tabMap.set(k, [...(tabMap.get(k) ?? []), g]);
+    }
+    const tabs = [...tabMap.entries()].map(([key, gs]) => {
+      const list = gs.flatMap((g) => g.exams);
+      const meta = tabMeta(key, gs[0].subject);
+      return {
+        key,
+        ...meta,
+        done: list.filter(isDone).length,
+        total: list.length,
+        panel: (
+          <div className="space-y-6">
+            {gs.map((g) => (
+              <div key={g.subject.id}>
+                {gs.length > 1 ? (
+                  <h3 className="mb-3 flex items-center gap-2.5 text-base font-semibold text-ink-950">
+                    {g.subject.name}
+                    <span className="text-xs font-medium text-ink-500 tabular">
+                      {g.exams.filter(isDone).length} of {g.exams.length} done
+                    </span>
+                  </h3>
+                ) : null}
+                <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {g.exams.map((e) => (
+                    <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        ),
+      };
+    });
+    const lastTab = attempts.map((a) => examById.get(a.exam_id)).find((e) => e && trackOfExam(e) === t.key);
+    const lastKey = lastTab ? tabKey(subjectById.get(lastTab.subject_id)?.code ?? "") : undefined;
+    const initialTab =
+      (t.key === track && wantedSubject && tabs.some((x) => x.key === wantedSubject) ? wantedSubject : undefined) ??
+      (lastKey && tabs.some((x) => x.key === lastKey) ? lastKey : undefined) ??
+      tabs[0]?.key ??
+      "";
+    const all = tGroups.flatMap((g) => g.exams);
+    return { key: t.key, name: t.name, logo: t.logo, done: all.filter(isDone).length, total: all.length, tabs, initialTab };
+  });
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -266,92 +328,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           </div>
         </div>
 
-        {liveTracks.length > 1 ? (
-          <nav aria-label="Exam type" className={cn("mt-4 grid gap-2.5 px-4 sm:gap-3 sm:px-6", liveTracks.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
-            {liveTracks.map((t) => {
-              const list = exams.filter((e) => trackOfExam(e) === t.key);
-              const n = list.filter(isDone).length;
-              const on = t.key === track;
-              return (
-                <Link
-                  key={t.key}
-                  href={`/dashboard?track=${t.key}#exams`}
-                  scroll={false}
-                  aria-current={on ? "page" : undefined}
-                  aria-label={`${t.name} exams, ${n} of ${list.length} done`}
-                  className={cn(
-                    "relative flex flex-col items-center gap-2.5 rounded-2xl px-3 pb-3 pt-4 transition sm:pt-5",
-                    on ? "bg-mark-50/60 ring-2 ring-mark-500" : "bg-white ring-1 ring-line hover:-translate-y-0.5 hover:ring-ink-300",
-                  )}
-                >
-                  {on ? (
-                    <span aria-hidden className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-mark-500 text-[0.625rem] font-bold text-white">
-                      ✓
-                    </span>
-                  ) : null}
-                  <Image src={t.logo.src} alt="" width={t.logo.w} height={t.logo.h} className={cn("h-9 w-auto max-w-[85%] object-contain mix-blend-multiply sm:h-11", !on && "opacity-80")} />
-                  <span className="w-full">
-                    <span className="block text-center text-xs font-semibold text-ink-600 tabular">
-                      {n}/{list.length} done
-                    </span>
-                    <span className="mx-auto mt-1.5 block h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-paper-3">
-                      <span className="block h-full rounded-full bg-success-600" style={{ width: `${list.length ? (100 * n) / list.length : 0}%` }} />
-                    </span>
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-        ) : null}
-
-        {group ? (
-          <div className="mt-5 border-t border-line px-4 pb-6 pt-5 sm:px-6">
-            {groups.length > 1 ? (
-              <div role="tablist" aria-label="Subject" className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-                {groups.map((g) => {
-                  const st = subjectStyle(g.subject.code);
-                  const n = g.exams.filter(isDone).length;
-                  const on = g.subject.id === group.subject.id;
-                  return (
-                    <Link
-                      key={g.subject.id}
-                      role="tab"
-                      aria-selected={on}
-                      href={`/dashboard?track=${track}&subject=${g.subject.code}#exams`}
-                      scroll={false}
-                      className={cn(
-                        "flex min-w-[170px] flex-1 shrink-0 items-center gap-3 rounded-2xl p-3 text-left transition",
-                        on ? cn(st.active, "shadow-[0_12px_24px_-16px_rgba(10,15,28,.5)]") : "bg-paper text-ink-800 hover:bg-paper-3",
-                      )}
-                    >
-                      <span aria-hidden className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-bold", on ? "bg-white/20" : st.chip)}>
-                        {st.icon}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold">{g.subject.short_name || g.subject.name}</span>
-                        <span className={cn("block text-xs tabular", on ? "opacity-80" : "text-ink-500")}>
-                          {n} of {g.exams.length} done
-                        </span>
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : null}
-
-            <div className="mb-3 flex items-center gap-3">
-              <span aria-hidden className={cn("h-6 w-1.5 rounded-full", subjectStyle(group.subject.code).bar)} />
-              <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-ink-950">{group.subject.name}</h3>
-              <span className="shrink-0 text-xs font-medium text-ink-500 tabular">
-                {group.exams.filter(isDone).length} of {group.exams.length} done
-              </span>
-            </div>
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {group.exams.map((e) => (
-                <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
-              ))}
-            </ul>
-          </div>
+        {switcher.length ? (
+          <ExamSwitcher tracks={switcher} initialTrack={track!} />
         ) : (
           <p className="px-6 py-12 text-center text-sm text-ink-500">New exams are on the way. Check back soon.</p>
         )}
