@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AnnouncementFeed } from "@/components/announcements/announcements";
@@ -35,6 +36,15 @@ const TZ = "Africa/Cairo";
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: TZ });
 const dayKey = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d); // YYYY-MM-DD
 const css = (vars: Record<string, string | number>) => vars as React.CSSProperties;
+
+/** Colours and icon per subject, so Math and Literacy never look alike. */
+function subjectStyle(code: string) {
+  if (/math/.test(code)) return { icon: "∑", chip: "bg-mark-50 text-mark-600", active: "bg-mark-500 text-white", bar: "bg-mark-500" };
+  if (/literacy|english|reading/.test(code)) return { icon: "Aa", chip: "bg-warning-50 text-warning-700", active: "bg-warning-700 text-white", bar: "bg-warning-500" };
+  if (/bio/.test(code)) return { icon: "🧬", chip: "bg-success-50 text-success-700", active: "bg-success-600 text-white", bar: "bg-success-600" };
+  if (/chem/.test(code)) return { icon: "⚗", chip: "bg-sky/15 text-ink-800", active: "bg-ink-950 text-white", bar: "bg-sky" };
+  return { icon: "✎", chip: "bg-paper-2 text-ink-700", active: "bg-ink-950 text-white", bar: "bg-ink-400" };
+}
 
 type Embedded<T> = T | T[] | null;
 const first = <T,>(v: Embedded<T>) => (Array.isArray(v) ? (v[0] ?? null) : v);
@@ -143,6 +153,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     .map((subject) => ({ subject, exams: exams.filter((e) => e.subject_id === subject.id) }))
     .filter((g) => g.exams.length);
   const trackExams = groups.flatMap((g) => g.exams);
+  const wantedSubject = typeof sp.subject === "string" ? sp.subject : undefined;
+  const lastSubject = attempts.map((a) => examById.get(a.exam_id)).find((e) => e && trackOfExam(e) === track)?.subject_id;
+  const group = groups.find((g) => g.subject.code === wantedSubject) ?? groups.find((g) => g.subject.id === lastSubject) ?? groups[0];
   const isDone = (e: CatalogExam) => (mine.get(e.id)?.tries ?? 0) > 0;
 
   // The one thing to do next.
@@ -254,7 +267,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         </div>
 
         {liveTracks.length > 1 ? (
-          <nav aria-label="Exam type" className="mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:px-6">
+          <nav aria-label="Exam type" className={cn("mt-4 grid gap-2.5 px-4 sm:gap-3 sm:px-6", liveTracks.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
             {liveTracks.map((t) => {
               const list = exams.filter((e) => trackOfExam(e) === t.key);
               const n = list.filter(isDone).length;
@@ -265,14 +278,25 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                   href={`/dashboard?track=${t.key}#exams`}
                   scroll={false}
                   aria-current={on ? "page" : undefined}
+                  aria-label={`${t.name} exams, ${n} of ${list.length} done`}
                   className={cn(
-                    "flex shrink-0 items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm font-semibold transition",
-                    on ? "bg-ink-950 text-paper" : "bg-paper text-ink-700 hover:bg-paper-3",
+                    "relative flex flex-col items-center gap-2.5 rounded-2xl px-3 pb-3 pt-4 transition sm:pt-5",
+                    on ? "bg-mark-50/60 ring-2 ring-mark-500" : "bg-white ring-1 ring-line hover:-translate-y-0.5 hover:ring-ink-300",
                   )}
                 >
-                  {t.name}
-                  <span className={cn("rounded-full px-2 py-0.5 text-xs tabular", on ? "bg-white/15 text-white" : "bg-white text-ink-500")}>
-                    {n}/{list.length} done
+                  {on ? (
+                    <span aria-hidden className="absolute right-2.5 top-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-mark-500 text-[0.625rem] font-bold text-white">
+                      ✓
+                    </span>
+                  ) : null}
+                  <Image src={t.logo.src} alt="" width={t.logo.w} height={t.logo.h} className={cn("h-9 w-auto max-w-[85%] object-contain mix-blend-multiply sm:h-11", !on && "opacity-80")} />
+                  <span className="w-full">
+                    <span className="block text-center text-xs font-semibold text-ink-600 tabular">
+                      {n}/{list.length} done
+                    </span>
+                    <span className="mx-auto mt-1.5 block h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-paper-3">
+                      <span className="block h-full rounded-full bg-success-600" style={{ width: `${list.length ? (100 * n) / list.length : 0}%` }} />
+                    </span>
                   </span>
                 </Link>
               );
@@ -280,29 +304,53 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           </nav>
         ) : null}
 
-        {groups.length ? (
-          <div className="mt-5 space-y-7 border-t border-line px-4 pb-6 pt-5 sm:px-6">
-            {groups.map((g) => {
-              const n = g.exams.filter(isDone).length;
-              return (
-                <div key={g.subject.id}>
-                  <div className="mb-3 flex items-center gap-3">
-                    <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-ink-950">{g.subject.name}</h3>
-                    <span className="shrink-0 text-xs font-medium text-ink-500 tabular">
-                      {n} of {g.exams.length} done
-                    </span>
-                    <span className="hidden h-1.5 w-24 shrink-0 overflow-hidden rounded-full bg-paper-3 sm:block">
-                      <span className="block h-full rounded-full bg-success-600" style={{ width: `${(100 * n) / g.exams.length}%` }} />
-                    </span>
-                  </div>
-                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {g.exams.map((e) => (
-                      <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
-                    ))}
-                  </ul>
-                </div>
-              );
-            })}
+        {group ? (
+          <div className="mt-5 border-t border-line px-4 pb-6 pt-5 sm:px-6">
+            {groups.length > 1 ? (
+              <div role="tablist" aria-label="Subject" className="mb-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+                {groups.map((g) => {
+                  const st = subjectStyle(g.subject.code);
+                  const n = g.exams.filter(isDone).length;
+                  const on = g.subject.id === group.subject.id;
+                  return (
+                    <Link
+                      key={g.subject.id}
+                      role="tab"
+                      aria-selected={on}
+                      href={`/dashboard?track=${track}&subject=${g.subject.code}#exams`}
+                      scroll={false}
+                      className={cn(
+                        "flex min-w-[170px] flex-1 shrink-0 items-center gap-3 rounded-2xl p-3 text-left transition",
+                        on ? cn(st.active, "shadow-[0_12px_24px_-16px_rgba(10,15,28,.5)]") : "bg-paper text-ink-800 hover:bg-paper-3",
+                      )}
+                    >
+                      <span aria-hidden className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-display text-lg font-bold", on ? "bg-white/20" : st.chip)}>
+                        {st.icon}
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate font-semibold">{g.subject.short_name || g.subject.name}</span>
+                        <span className={cn("block text-xs tabular", on ? "opacity-80" : "text-ink-500")}>
+                          {n} of {g.exams.length} done
+                        </span>
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div className="mb-3 flex items-center gap-3">
+              <span aria-hidden className={cn("h-6 w-1.5 rounded-full", subjectStyle(group.subject.code).bar)} />
+              <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-ink-950">{group.subject.name}</h3>
+              <span className="shrink-0 text-xs font-medium text-ink-500 tabular">
+                {group.exams.filter(isDone).length} of {group.exams.length} done
+              </span>
+            </div>
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.exams.map((e) => (
+                <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
+              ))}
+            </ul>
           </div>
         ) : (
           <p className="px-6 py-12 text-center text-sm text-ink-500">New exams are on the way. Check back soon.</p>
