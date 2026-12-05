@@ -9,6 +9,8 @@ import { difficultyLabel, getExamBySlug, getPublishedExams, getSubjects, getTopi
 import { absoluteUrl, breadcrumbs, isoDuration, JsonLd, ORG_ID, pageMetadata } from "@/lib/seo";
 import { TRACK_CONTENT, trackOfFamily } from "@/lib/tracks";
 import { createClient } from "@/lib/supabase/server";
+import { scaledScore, scoreText } from "@/lib/score";
+import { cn } from "@/lib/utils";
 import { startExam } from "../actions";
 import { StartExamButton } from "../start-button";
 
@@ -210,12 +212,21 @@ async function StartPanel({ exam, searchParams }: { exam: CatalogExam; searchPar
   }
 
   const supabase = await createClient();
-  const { data: open } = await supabase
-    .from("exam_attempts")
-    .select("id, deadline_at")
-    .eq("exam_id", exam.id)
-    .eq("status", "in_progress")
-    .maybeSingle();
+  const [{ data: open }, { data: past }] = await Promise.all([
+    supabase.from("exam_attempts").select("id, deadline_at").eq("exam_id", exam.id).eq("status", "in_progress").maybeSingle(),
+    supabase
+      .from("exam_attempts")
+      .select("id, started_at, percent, correct_count, question_count, exams(score_scale)")
+      .eq("exam_id", exam.id)
+      .neq("status", "in_progress")
+      .not("percent", "is", null)
+      .order("started_at", { ascending: false })
+      .limit(5),
+  ]);
+  const history = (past ?? []).map((a) => {
+    const e = (Array.isArray(a.exams) ? a.exams[0] : a.exams) as { score_scale?: [number, number][] | null } | null;
+    return { ...a, score: scaledScore(Number(a.percent), a.correct_count, e?.score_scale) };
+  });
 
   return (
     <form action={startExam}>
@@ -233,6 +244,24 @@ async function StartPanel({ exam, searchParams }: { exam: CatalogExam; searchPar
         </p>
       ) : null}
       <StartExamButton resume={Boolean(open)} title={exam.title} />
+      {history.length ? (
+        <div className="mt-5 border-t border-line pt-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.1em] text-ink-500">Your past attempts</p>
+          <ul className="mt-2 space-y-1">
+            {history.map((a) => (
+              <li key={a.id}>
+                <Link href={`/results/${a.id}`} className="flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-paper">
+                  <span className="text-ink-600">
+                    {new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" }).format(new Date(a.started_at))} · {a.correct_count}/
+                    {a.question_count} correct
+                  </span>
+                  <span className={cn("font-display text-lg tabular", scoreText(a.score))}>{a.score}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </form>
   );
 }

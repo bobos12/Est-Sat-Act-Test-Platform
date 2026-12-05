@@ -2,6 +2,7 @@ import type { SVGProps } from "react";
 
 /** Small stroke icon set for the admin (24px grid, inherits currentColor). */
 const paths = {
+  megaphone: "M3 11v2a1 1 0 0 0 1 1h2l6 4V6l-6 4H4a1 1 0 0 0-1 1zM16 9a3 3 0 0 1 0 6M19 6a7 7 0 0 1 0 12",
   home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
   exams: "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 13h6M9 17h6",
   bank: "M4 6h16M4 12h16M4 18h10",

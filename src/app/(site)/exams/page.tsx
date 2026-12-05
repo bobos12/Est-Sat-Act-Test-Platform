@@ -3,12 +3,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getViewer } from "@/lib/auth/session";
-import { difficultyLabel, getPublishedExams, getSubjects, getTopics, type CatalogExam, type Difficulty } from "@/lib/catalog";
+import { difficultyLabel, getPublishedExams, getSubjects, getTopics, type CatalogExam } from "@/lib/catalog";
 import { TRACKS } from "@/lib/exam-catalog";
 import { createClient } from "@/lib/supabase/server";
+import { requestTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { UnlockBanner } from "@/components/site/unlock-banner";
 import { pageMetadata } from "@/lib/seo";
+import { scaledScore, scoreText } from "@/lib/score";
 
 // Filtered views (?track=, ?subject=, …) all canonicalise to /exams.
 export const metadata: Metadata = pageMetadata({
@@ -18,10 +20,9 @@ export const metadata: Metadata = pageMetadata({
   path: "/exams",
 });
 
-type Filters = { track?: string; subject?: string; topic?: string; difficulty?: string; access?: string; q?: string; sort?: string };
+type Filters = { track?: string; subject?: string; topic?: string; show?: string; q?: string };
 
 const trackOf = (family: string) => (family === "SAT" ? "sat" : family === "ACT" ? "act" : "est");
-const scaled = (pct: number) => Math.round((400 + (400 * Math.min(100, Math.max(0, pct))) / 100) / 10) * 10;
 const css = (vars: Record<string, string | number>) => vars as React.CSSProperties;
 const SUBJECT_TINT: Record<string, string> = {
   "est1-math": "#1559ED",
@@ -57,10 +58,9 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
     track: one(sp.track),
     subject: one(sp.subject),
     topic: one(sp.topic),
-    difficulty: one(sp.difficulty),
-    access: one(sp.access),
+    // ?access=free is the old link format; it still works.
+    show: one(sp.show) ?? (one(sp.access) === "free" ? "free" : undefined),
     q: one(sp.q)?.trim().slice(0, 80),
-    sort: one(sp.sort),
   };
 
   const [subjects, topics, exams, viewer] = await Promise.all([getSubjects(), getTopics(), getPublishedExams(), getViewer()]);
@@ -69,13 +69,19 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
   const mine = new Map<string, { best: number | null; openId: string | null; tries: number }>();
   if (viewer) {
     const supabase = await createClient();
-    const { data } = await supabase.from("exam_attempts").select("id, exam_id, status, percent").order("started_at", { ascending: false }).limit(300);
+    const { data } = await supabase
+      .from("exam_attempts")
+      .select("id, exam_id, status, percent, correct_count, deadline_at, exams(score_scale)")
+      .order("started_at", { ascending: false })
+      .limit(300);
     for (const a of data ?? []) {
       const cur = mine.get(a.exam_id) ?? { best: null, openId: null, tries: 0 };
-      if (a.status === "in_progress") cur.openId ??= a.id;
-      else if (a.percent != null) {
+      const exam = Array.isArray(a.exams) ? a.exams[0] : a.exams;
+      if (a.status === "in_progress") {
+        if (Date.parse(a.deadline_at) > requestTime()) cur.openId ??= a.id;
+      } else if (a.percent != null) {
         cur.tries++;
-        cur.best = Math.max(cur.best ?? 0, scaled(Number(a.percent)));
+        cur.best = Math.max(cur.best ?? 0, scaledScore(Number(a.percent), a.correct_count, (exam as { score_scale?: [number, number][] | null } | null)?.score_scale));
       }
       mine.set(a.exam_id, cur);
     }
@@ -91,18 +97,19 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
   const subjectTopics = topics.filter((t) => subject && t.subject_id === subject.id && t.kind !== "domain");
   const topicName = new Map(topics.map((t) => [t.id, t.name]));
 
-  let visible = exams.filter((e) => {
-    if (subject && e.subject_id !== subject.id) return false;
-    if (track && trackOfExam(e) !== track) return false;
-    if (f.topic && e.focus_topic_id !== f.topic) return false;
-    if (f.difficulty && e.difficulty !== f.difficulty) return false;
-    if (f.access && e.access !== f.access) return false;
-    if (f.q && !e.title.toLowerCase().includes(f.q.toLowerCase())) return false;
-    return true;
-  });
-  if (f.sort === "short") visible = [...visible].sort((a, b) => a.duration_minutes - b.duration_minutes);
-  else if (f.sort === "long") visible = [...visible].sort((a, b) => b.question_count - a.question_count);
-  else visible = [...visible].sort((a, b) => Number(b.access === "free") - Number(a.access === "free") || a.sort_order - b.sort_order);
+  const taken = (e: CatalogExam) => (mine.get(e.id)?.tries ?? 0) > 0;
+  const visible = exams
+    .filter((e) => {
+      if (subject && e.subject_id !== subject.id) return false;
+      if (track && trackOfExam(e) !== track) return false;
+      if (f.topic && e.focus_topic_id !== f.topic) return false;
+      if (f.show === "free" && e.access !== "free") return false;
+      if (f.show === "todo" && taken(e)) return false;
+      if (f.show === "done" && !taken(e)) return false;
+      if (f.q && !e.title.toLowerCase().includes(f.q.toLowerCase())) return false;
+      return true;
+    })
+    .sort((a, b) => Number(Boolean(mine.get(b.id)?.openId)) - Number(Boolean(mine.get(a.id)?.openId)) || Number(b.access === "free") - Number(a.access === "free") || a.sort_order - b.sort_order);
 
   const href = (patch: Partial<Filters>) => {
     const next = { ...f, ...patch };
@@ -111,7 +118,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
     const qs = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]).toString();
     return qs ? `/exams?${qs}` : "/exams";
   };
-  const filtered = Boolean(f.subject || f.topic || f.difficulty || f.access || f.q);
+  const filtered = Boolean(f.subject || f.topic || f.show || f.q);
   const free = exams.filter((e) => e.access === "free").length;
   const questions = exams.reduce((n, e) => n + e.question_count, 0);
   const soonName = subject && !examCount.get(subject.id) ? `${subject.name} exams` : track && !exams.some((e) => trackOfExam(e) === track) ? `${track.toUpperCase()} exams` : undefined;
@@ -119,7 +126,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* ---------------- Header ---------------- */}
-      <section className="dash-rise relative overflow-hidden rounded-[28px] bg-ink-950 px-5 py-7 text-paper sm:px-10 sm:py-10">
+      <section className="dash-rise relative overflow-hidden rounded-[28px] bg-ink-950 px-5 py-6 text-paper sm:px-8 sm:py-8">
         <div aria-hidden className="pointer-events-none absolute inset-0">
           <div className="dash-float absolute -right-16 -top-24 h-72 w-72 rounded-full bg-mark-500/35 blur-3xl" />
           <div className="dash-float absolute -bottom-32 left-1/4 h-72 w-72 rounded-full bg-sky/20 blur-3xl [animation-delay:-5s]" />
@@ -129,8 +136,13 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky">Exam library</p>
             <h1 className="mt-2 font-display text-4xl leading-[1.05] sm:text-5xl">Pick your next exam.</h1>
-            <p className="mt-3 max-w-md text-[0.9375rem] text-ink-300">Real timed mocks for EST, SAT and ACT, scored out of 800 with an explanation for every answer.</p>
-            <dl className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm sm:gap-x-7">
+            <p className="mt-3 max-w-md text-[0.9375rem] text-ink-300">Choose a test, then a subject, then press Start. Every exam is timed and scored out of 800.</p>
+            {viewer ? (
+              <Link href="/dashboard#exams" className="mt-4 inline-flex text-sm font-semibold text-sky hover:underline">
+                See your progress on every exam →
+              </Link>
+            ) : null}
+            <dl className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm sm:gap-x-7">
               <div><dt className="sr-only">Exams</dt><dd><b className="font-display text-2xl text-paper">{exams.length}</b> <span className="text-ink-400">exams</span></dd></div>
               <div><dt className="sr-only">Free</dt><dd><b className="font-display text-2xl text-paper">{free}</b> <span className="text-ink-400">free</span></dd></div>
               <div><dt className="sr-only">Questions</dt><dd><b className="font-display text-2xl text-paper">{questions.toLocaleString("en")}</b> <span className="text-ink-400">questions</span></dd></div>
@@ -216,29 +228,19 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
           </Row>
         ) : null}
         <div className="flex min-w-0 flex-wrap items-center gap-2 border-t border-line pt-3">
+          <span className="text-sm text-ink-500">Show</span>
           <Segmented
             items={[
-              { label: "All", href: href({ access: "" }), on: !f.access },
-              { label: "Free", href: href({ access: "free" }), on: f.access === "free" },
-              { label: "🔒 Premium", href: href({ access: "premium" }), on: f.access === "premium" },
+              { label: "All", href: href({ show: "" }), on: !f.show },
+              { label: "Free", href: href({ show: "free" }), on: f.show === "free" },
+              ...(viewer
+                ? [
+                    { label: "Not taken yet", href: href({ show: "todo" }), on: f.show === "todo" },
+                    { label: "Done", href: href({ show: "done" }), on: f.show === "done" },
+                  ]
+                : []),
             ]}
           />
-          <Segmented
-            items={[
-              { label: "Any level", href: href({ difficulty: "" }), on: !f.difficulty },
-              ...(Object.keys(difficultyLabel) as Difficulty[]).map((d) => ({ label: difficultyLabel[d], href: href({ difficulty: d }), on: f.difficulty === d })),
-            ]}
-          />
-          <div className="flex w-full min-w-0 items-center gap-2 text-sm sm:ml-auto sm:w-auto">
-            <span className="text-ink-500">Sort</span>
-            <Segmented
-              items={[
-                { label: "Recommended", href: href({ sort: "" }), on: !f.sort },
-                { label: "Shortest", href: href({ sort: "short" }), on: f.sort === "short" },
-                { label: "Most questions", href: href({ sort: "long" }), on: f.sort === "long" },
-              ]}
-            />
-          </div>
         </div>
       </section>
 
@@ -319,7 +321,9 @@ function ExamCard({
           <span className="min-w-0 truncate rounded-full bg-white/15 px-2.5 py-1 text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-white backdrop-blur">
             {subject?.test_family ?? "EST"} · {subject?.name.replace(/^(EST II?|SAT|ACT)\s*/, "") ?? ""}
           </span>
-          {free ? (
+          {me?.tries ? (
+            <span className="rounded-full bg-success-600 px-2.5 py-1 text-[0.6875rem] font-bold text-white">✓ DONE</span>
+          ) : free ? (
             <span className="rounded-full bg-white px-2.5 py-1 text-[0.6875rem] font-bold text-mark-600">FREE</span>
           ) : locked ? (
             <span className="flex items-center gap-1 rounded-full bg-ink-950/60 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur">🔒 PRO</span>
@@ -346,7 +350,7 @@ function ExamCard({
         ) : me?.best != null ? (
           <p className="mt-4 flex items-center justify-between rounded-xl bg-paper px-3 py-2 text-sm">
             <span className="text-ink-600">Your best · {me.tries} {me.tries === 1 ? "try" : "tries"}</span>
-            <b className={cn("font-display text-lg", me.best >= 700 ? "text-success-600" : me.best >= 550 ? "text-mark-500" : "text-warning-700")}>{me.best}/800</b>
+            <b className={cn("font-display text-lg", scoreText(me.best))}>{me.best}/800</b>
           </p>
         ) : null}
 

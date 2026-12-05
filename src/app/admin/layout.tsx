@@ -44,7 +44,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </Suspense>
         </div>
         <div className="border-t border-line px-3 py-3">
-          <Link href="/" target="_blank" className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-paper-2 hover:text-ink-950">
+          <Link href="/?site=1" target="_blank" className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm font-medium text-ink-600 transition hover:bg-paper-2 hover:text-ink-950">
             <Icon name="external" size={18} className="text-ink-400" />
             View live site
           </Link>

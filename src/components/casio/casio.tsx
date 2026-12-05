@@ -6,6 +6,7 @@ import type { Node } from "./expr";
 import type { Cursor } from "./editor";
 import { Casio, type Screen } from "./machine";
 import { cellStr } from "./display";
+import { lcdFont } from "./font";
 
 /* ------------------------------------------------------------------ */
 /* LCD expression renderer (Natural Textbook Display)                  */
@@ -365,7 +366,7 @@ export function CasioCalculator({ machine }: { machine?: Casio }) {
   }, [m]);
 
   return (
-    <div ref={root} tabIndex={0} style={{ outline: "none" }} className="casio casio-body flex h-full select-none flex-col overflow-auto rounded-[20px_20px_30px_30px] px-3.5 pb-4 pt-3 outline-none" aria-label="Casio fx-991ES PLUS scientific calculator">
+    <div ref={root} tabIndex={0} style={{ outline: "none" }} className={cn(lcdFont.variable, "casio casio-body flex h-full select-none flex-col overflow-auto rounded-[20px_20px_30px_30px] px-3.5 pb-4 pt-3 outline-none")} aria-label="Casio fx-991ES PLUS scientific calculator">
       {/* brand + solar panel */}
       <div className="mb-2 flex items-start justify-between">
         <div className="pl-1">

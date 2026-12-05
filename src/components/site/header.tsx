@@ -4,6 +4,8 @@ import { Logo } from "@/components/brand/logo";
 import { ButtonLink } from "@/components/ui/button";
 import { getViewer } from "@/lib/auth/session";
 import { signOut } from "@/app/(auth)/actions";
+import { AnnouncementBell } from "@/components/announcements/announcements";
+import { getAnnouncements } from "@/lib/announcements";
 
 const nav = [
   { href: "/est", label: "EST" },
@@ -13,6 +15,13 @@ const nav = [
   { href: "/practice", label: "Question bank" },
   { href: "/pricing", label: "Pricing" },
   { href: "/#contact", label: "Contact" },
+];
+
+// Signed-in students: their exams are one click away on "My exams", so the menu stays short.
+const studentNav = [
+  { href: "/practice", label: "Question bank" },
+  { href: "/exams", label: "Search exams" },
+  { href: "/pricing", label: "Pricing" },
 ];
 
 const menuItem = "block rounded-xl px-3.5 py-3 text-[0.9375rem] font-medium text-ink-800 hover:bg-paper-2";
@@ -25,15 +34,9 @@ export function SiteHeader() {
           <Logo />
         </Link>
         <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
-          {nav.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-[var(--radius-sm)] px-3 py-2 text-[0.9375rem] text-ink-600 transition-colors hover:text-ink-950"
-            >
-              {item.label}
-            </Link>
-          ))}
+          <Suspense fallback={<NavLinks items={nav} />}>
+            <MainNav />
+          </Suspense>
         </nav>
         <div className="ml-auto flex items-center gap-2">
           <Suspense fallback={<div className="h-9 w-28" />}>
@@ -49,11 +52,9 @@ export function SiteHeader() {
               <span className="block h-0.5 w-[18px] rounded bg-ink-950 transition group-open:-translate-y-1.5 group-open:-rotate-45" />
             </summary>
             <nav aria-label="Main (mobile)" className="absolute right-0 top-12 grid w-[min(80vw,260px)] rounded-2xl bg-white p-2 shadow-[var(--shadow-pop)] ring-1 ring-line">
-              {nav.map((item) => (
-                <Link key={item.href} href={item.href} className={menuItem}>
-                  {item.label}
-                </Link>
-              ))}
+              <Suspense fallback={<NavLinks items={nav} className={menuItem} />}>
+                <MainNav className={menuItem} />
+              </Suspense>
               <Suspense fallback={null}>
                 <MenuAccount />
               </Suspense>
@@ -63,6 +64,19 @@ export function SiteHeader() {
       </div>
     </header>
   );
+}
+
+async function MainNav({ className }: { className?: string }) {
+  const viewer = await getViewer();
+  return <NavLinks items={viewer ? studentNav : nav} className={className} />;
+}
+
+function NavLinks({ items, className = "rounded-[var(--radius-sm)] px-3 py-2 text-[0.9375rem] text-ink-600 transition-colors hover:text-ink-950" }: { items: { href: string; label: string }[]; className?: string }) {
+  return items.map((item) => (
+    <Link key={item.href} href={item.href} className={className}>
+      {item.label}
+    </Link>
+  ));
 }
 
 async function AccountActions() {
@@ -86,6 +100,7 @@ async function AccountActions() {
           Admin
         </ButtonLink>
       ) : null}
+      <AnnouncementBell items={await getAnnouncements()} />
       <ButtonLink href="/dashboard" variant="secondary" size="sm" className="whitespace-nowrap">
         My exams
       </ButtonLink>

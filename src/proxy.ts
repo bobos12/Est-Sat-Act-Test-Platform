@@ -19,6 +19,12 @@ export async function proxy(request: NextRequest) {
   const { response, userId } = await updateSession(request);
 
   let res = response;
+  // Signed-in students skip the marketing pages and land on their exams (?site=1 still shows the page).
+  const home = { "/": "/dashboard", "/est": "/dashboard?track=est", "/sat": "/dashboard?track=sat", "/act": "/dashboard?track=act" }[pathname];
+  if (userId && home && !request.nextUrl.searchParams.has("site")) {
+    res = NextResponse.redirect(new URL(home, request.url));
+    for (const c of response.cookies.getAll()) res.cookies.set(c);
+  }
   if (!userId && PROTECTED.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";

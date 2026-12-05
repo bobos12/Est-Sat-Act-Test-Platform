@@ -263,3 +263,12 @@ body.ts-protected img { -webkit-user-drag: none; }
 .ck-pad { background: linear-gradient(180deg, #e3e5e8 0%, #b1b5ba 55%, #8d9197 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), inset 0 -2px 3px rgba(0,0,0,0.3), 0 0 0 1.2px #050505, 0 3px 0 #000, 0 4px 5px rgba(0,0,0,0.7); }
 .ck-pad:active, .ck-pad[data-down="1"] { box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 0 0 1.2px #050505, 0 1px 0 #000, 0 2px 3px rgba(0,0,0,0.6); }
 .ck-text { color: #f4f4f4; text-shadow: 0 -1px 0 rgba(0,0,0,0.6); font-family: "Arial", "Helvetica", sans-serif; }
+/* LCD dot-matrix font */
+.casio-lcd { font-family: var(--f-lcd), "DotGothic16", monospace; font-weight: 400; letter-spacing: 0.04em; font-synthesis: none; }
+.casio-lcd i, .casio-lcd .casio-var { font-style: normal; }
+.casio-lcd .casio-bar { height: 2px; }
+.casio-lcd .casio-under { border-top-width: 2px; }
+.casio-lcd .casio-evalbar { border-left-width: 2px; }
+.casio-lcd .casio-caret { width: 2px; }
+.casio-lcd .casio-rad { margin-right: -0.18em; position: relative; top: 0.04em; }
+.casio-lcd .casio-under { padding-left: 0.12em; margin-top: 0.08em; }

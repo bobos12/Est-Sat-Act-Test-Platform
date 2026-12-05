@@ -25,6 +25,7 @@ const groups: { label: string; items: Item[] }[] = [
       { href: "/admin/questions", label: "Question bank", icon: "bank" },
       { href: "/admin/generate", label: "Generate with AI", icon: "sparkle" },
       { href: "/admin/knowledge", label: "PDF imports", icon: "book" },
+      { href: "/admin/announcements", label: "Announcements", icon: "megaphone" },
     ],
   },
   { label: "System", items: [{ href: "/admin/security", label: "Security", icon: "shield" }] },
