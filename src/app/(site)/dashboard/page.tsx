@@ -54,7 +54,17 @@ type AttemptRow = {
 };
 
 /** What this student has done with one exam. */
-type Mine = { openId?: string; deadline?: string; best?: number; tries: number; lastId?: string; lastAt?: string };
+type Mine = {
+  openId?: string;
+  deadline?: string;
+  best?: number;
+  tries: number;
+  lastId?: string;
+  lastAt?: string;
+  lastScore?: number;
+  lastCorrect?: number | null;
+  lastTotal?: number | null;
+};
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -99,8 +109,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     } else if (a.score != null) {
       m.tries++;
       m.best = Math.max(m.best ?? 0, a.score);
-      m.lastId ??= a.id;
-      m.lastAt ??= a.submitted_at ?? a.started_at;
+      if (!m.lastId) {
+        m.lastId = a.id;
+        m.lastAt = a.submitted_at ?? a.started_at;
+        m.lastScore = a.score;
+        m.lastCorrect = a.correct_count;
+        m.lastTotal = a.question_count;
+      }
     }
     mine.set(a.exam_id, m);
   }
@@ -231,12 +246,11 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
 
       {/* ---------------- All exams ---------------- */}
       <section id="exams" className="dash-rise scroll-mt-24 rounded-[24px] bg-white ring-1 ring-line" style={css({ "--d": ".12s" })}>
-        <div className="flex flex-wrap items-end justify-between gap-3 px-4 pt-5 sm:px-6 sm:pt-6">
+        <div className="px-4 pt-5 sm:px-6 sm:pt-6">
           <div>
             <h2 className="text-xl font-semibold text-ink-950">Your exams</h2>
-            <p className="text-sm text-ink-500">Everything you can take, and how you did. Tap an exam to start.</p>
+            <p className="text-sm text-ink-500">Pick an exam to start. Finished ones show your score.</p>
           </div>
-          <Legend />
         </div>
 
         {liveTracks.length > 1 ? (
@@ -267,13 +281,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
         ) : null}
 
         {groups.length ? (
-          <div className="mt-4 divide-y divide-line border-t border-line">
+          <div className="mt-5 space-y-7 border-t border-line px-4 pb-6 pt-5 sm:px-6">
             {groups.map((g) => {
               const n = g.exams.filter(isDone).length;
               return (
                 <div key={g.subject.id}>
-                  <div className="flex items-center gap-3 bg-paper/60 px-4 py-3 sm:px-6">
-                    <h3 className="min-w-0 flex-1 truncate font-semibold text-ink-950">{g.subject.name}</h3>
+                  <div className="mb-3 flex items-center gap-3">
+                    <h3 className="min-w-0 flex-1 truncate text-base font-semibold text-ink-950">{g.subject.name}</h3>
                     <span className="shrink-0 text-xs font-medium text-ink-500 tabular">
                       {n} of {g.exams.length} done
                     </span>
@@ -281,9 +295,9 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                       <span className="block h-full rounded-full bg-success-600" style={{ width: `${(100 * n) / g.exams.length}%` }} />
                     </span>
                   </div>
-                  <ul className="divide-y divide-line">
+                  <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {g.exams.map((e) => (
-                      <ExamRow key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
+                      <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
                     ))}
                   </ul>
                 </div>
@@ -541,93 +555,91 @@ function UpNext({
   );
 }
 
-function ExamRow({ exam, me, locked, now }: { exam: CatalogExam; me?: Mine; locked: boolean; now: number }) {
+function ExamCard({ exam, me, locked, now }: { exam: CatalogExam; me?: Mine; locked: boolean; now: number }) {
   const state = me?.openId ? "open" : locked ? "locked" : me?.tries ? "done" : "new";
-  const main =
-    state === "open" ? `/exam/${me!.openId}` : state === "locked" ? `/pricing?exam=${encodeURIComponent(exam.slug)}` : state === "done" ? `/results/${me!.lastId}` : `/exams/${exam.slug}`;
-  const pill = "inline-flex h-9 shrink-0 items-center justify-center rounded-xl px-3.5 text-sm font-semibold transition";
+  const btn = "inline-flex h-10 flex-1 items-center justify-center rounded-xl px-3 text-sm font-semibold transition";
+  const badge = {
+    new: { text: "Not started", cls: "bg-paper text-ink-600" },
+    open: { text: "● In progress", cls: "bg-mark-50 text-mark-600" },
+    done: { text: me?.tries && me.tries > 1 ? `✓ Done · ${me.tries} tries` : "✓ Done", cls: "bg-success-50 text-success-700" },
+    locked: { text: "🔒 Premium", cls: "bg-paper-2 text-ink-500" },
+  }[state];
 
   return (
-    <li className={cn("flex items-center gap-3 px-4 py-3 transition hover:bg-paper/60 sm:gap-4 sm:px-6", state === "open" && "bg-mark-50/50")}>
-      <Link href={main} className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-        <span
-          aria-hidden
-          className={cn(
-            "flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-            state === "done" ? `${scoreBg(me!.best!)} text-white` : state === "open" ? "bg-mark-500 text-white" : state === "locked" ? "bg-paper-2 text-ink-400" : "bg-white text-ink-300 ring-2 ring-inset ring-line-strong",
-          )}
-        >
-          {state === "done" ? "✓" : state === "open" ? "▶" : state === "locked" ? "🔒" : ""}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className={cn("block truncate font-medium", state === "locked" ? "text-ink-500" : "text-ink-950")}>{exam.title}</span>
-          <span className="block truncate text-xs text-ink-500">
-            {state === "open" ? (
-              <span className="font-semibold text-mark-600">
-                In progress · <TimeLeft deadline={me!.deadline!} serverNow={now} />
-              </span>
-            ) : state === "done" ? (
-              <>
-                <span className="font-semibold text-success-700">Done</span> · {dateFmt.format(new Date(me!.lastAt!))}
-                {me!.tries > 1 ? ` · ${me!.tries} tries` : ""}
-              </>
-            ) : (
-              <>
-                {exam.question_count} questions · {exam.duration_minutes} min
-                {exam.access === "free" ? <span className="font-semibold text-success-700"> · Free</span> : state === "locked" ? " · Premium" : ""}
-              </>
-            )}
-          </span>
-        </span>
-      </Link>
-
-      {state === "done" ? (
-        <span className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <span className="text-right">
-            <span className={cn("block font-display text-xl leading-none tabular sm:text-2xl", scoreText(me!.best!))}>{me!.best}</span>
-            <span className="text-[0.625rem] text-ink-400">best</span>
-          </span>
-          <Link href={`/results/${me!.lastId}`} className={cn(pill, "hidden bg-paper text-ink-800 hover:bg-paper-3 sm:inline-flex")}>
-            Review
-          </Link>
-          <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(pill, "bg-white text-ink-800 ring-1 ring-inset ring-line-strong hover:bg-paper-2")}>
-            Retake
-          </QuickStart>
-        </span>
-      ) : state === "open" ? (
-        <Link href={main} className={cn(pill, "bg-mark-500 text-white hover:bg-mark-600")}>
-          Resume
-        </Link>
-      ) : state === "locked" ? (
-        <Link href={main} className={cn(pill, "bg-ink-950 text-white hover:bg-ink-800")}>
-          Unlock
-        </Link>
-      ) : (
-        <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(pill, "bg-mark-500 text-white hover:bg-mark-600")}>
-          Start
-        </QuickStart>
+    <li
+      className={cn(
+        "flex flex-col rounded-2xl bg-white p-4 ring-1 transition hover:-translate-y-0.5 hover:shadow-[0_16px_32px_-20px_rgba(10,15,28,.35)]",
+        state === "open" ? "ring-2 ring-mark-500/60" : state === "done" ? "ring-success-600/25" : "ring-line",
+        state === "locked" && "bg-paper/40",
       )}
-    </li>
-  );
-}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className={cn("rounded-full px-2.5 py-1 text-[0.6875rem] font-semibold", badge.cls)}>{badge.text}</span>
+        {exam.access === "free" ? <span className="text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-success-700">Free</span> : null}
+      </div>
 
-function Legend() {
-  const dot = "inline-flex h-4 w-4 items-center justify-center rounded-full text-[0.5rem] font-bold";
-  return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-ink-500">
-      <li className="flex items-center gap-1.5">
-        <span className={cn(dot, "bg-white ring-2 ring-inset ring-line-strong")} /> Not started
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className={cn(dot, "bg-mark-500 text-white")}>▶</span> In progress
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className={cn(dot, "bg-success-600 text-white")}>✓</span> Done
-      </li>
-      <li className="flex items-center gap-1.5">
-        <span className={cn(dot, "bg-paper-2")}>🔒</span> Premium
-      </li>
-    </ul>
+      <h4 className={cn("mt-3 line-clamp-2 font-semibold leading-snug", state === "locked" ? "text-ink-600" : "text-ink-950")}>{exam.title}</h4>
+      <p className="mt-1 text-xs text-ink-500">
+        {exam.question_count} questions · {exam.duration_minutes} min
+      </p>
+
+      <div className="mt-4 flex-1">
+        {state === "done" ? (
+          <div className="rounded-xl bg-paper/70 p-3">
+            <div className="flex items-end justify-between gap-2">
+              <div>
+                <span className="block text-[0.625rem] font-semibold uppercase tracking-[0.1em] text-ink-400">Best score</span>
+                <span className={cn("font-display text-3xl leading-none tabular", scoreText(me!.best!))}>{me!.best}</span>
+                <span className="text-sm text-ink-400"> / 800</span>
+              </div>
+              {me!.tries > 1 && me!.lastScore != null && me!.lastScore !== me!.best ? (
+                <span className="text-right text-xs text-ink-500">
+                  Last: <span className="font-semibold text-ink-800 tabular">{me!.lastScore}</span>
+                </span>
+              ) : null}
+            </div>
+            <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-paper-3">
+              <div className={cn("h-full rounded-full", scoreBg(me!.best!))} style={{ width: `${Math.max(4, Math.min(100, ((me!.best! - 200) / 600) * 100))}%` }} />
+            </div>
+            <p className="mt-2 text-xs text-ink-500">
+              {me!.lastCorrect != null && me!.lastTotal ? `${me!.lastCorrect}/${me!.lastTotal} correct · ` : ""}
+              {dateFmt.format(new Date(me!.lastAt!))}
+            </p>
+          </div>
+        ) : state === "open" ? (
+          <div className="rounded-xl bg-mark-50/70 p-3 text-sm font-semibold text-mark-600">
+            <TimeLeft deadline={me!.deadline!} serverNow={now} />
+          </div>
+        ) : state === "locked" ? (
+          <p className="text-xs text-ink-500">Included with Premium, with full explanations.</p>
+        ) : null}
+      </div>
+
+      <div className="mt-4 flex gap-2">
+        {state === "done" ? (
+          <>
+            <Link href={`/results/${me!.lastId}`} className={cn(btn, "bg-paper text-ink-800 hover:bg-paper-3")}>
+              Review
+            </Link>
+            <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(btn, "w-full bg-white text-ink-800 ring-1 ring-inset ring-line-strong hover:bg-paper-2")}>
+              Retake
+            </QuickStart>
+          </>
+        ) : state === "open" ? (
+          <Link href={`/exam/${me!.openId}`} className={cn(btn, "bg-mark-500 text-white hover:bg-mark-600")}>
+            Resume exam →
+          </Link>
+        ) : state === "locked" ? (
+          <Link href={`/pricing?exam=${encodeURIComponent(exam.slug)}`} className={cn(btn, "bg-ink-950 text-white hover:bg-ink-800")}>
+            Unlock
+          </Link>
+        ) : (
+          <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(btn, "w-full bg-mark-500 text-white hover:bg-mark-600")}>
+            Start exam →
+          </QuickStart>
+        )}
+      </div>
+    </li>
   );
 }
 
