@@ -9,6 +9,7 @@ import { redirectIfRevoked } from "@/lib/auth/single-session";
 import type { RichContent } from "@/lib/content";
 import { ContentGuard } from "@/components/exam/content-guard";
 import { protectPayload, watermarkFor } from "@/lib/protect";
+import { SCORE_MAX, SCORE_MIN, scaledScore, scoreRange } from "@/lib/score";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
@@ -75,13 +76,10 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
   const review = await protectPayload(data as Review, viewer.id);
   const a = review.attempt;
   const percent = Math.round(Number(a.percent));
-  // SAT papers carry their official raw -> scaled table (a range, 200-800); EST uses an estimate from 400 to 800.
-  const range = review.exam.score_scale?.[Math.min(a.correct_count, review.exam.score_scale.length - 1)] ?? null;
-  const floor = range ? 200 : 400;
-  const scaled = range
-    ? Math.round((range[0] + range[1]) / 20) * 10
-    : Math.round((400 + (400 * Math.min(100, Math.max(0, Number(a.percent)))) / 100) / 10) * 10;
-  const scalePct = ((scaled - floor) / (800 - floor)) * 100;
+  const range = scoreRange(a.correct_count, review.exam.score_scale);
+  const floor = SCORE_MIN;
+  const scaled = scaledScore(Number(a.percent), a.correct_count, review.exam.score_scale);
+  const scalePct = ((scaled - floor) / (SCORE_MAX - floor)) * 100;
   const topics = [...(a.result_summary?.by_topic ?? [])].sort((x, y) => x.correct / (x.total || 1) - y.correct / (y.total || 1));
   const weakest = topics[0];
   const incorrect = a.answered_count - a.correct_count;
