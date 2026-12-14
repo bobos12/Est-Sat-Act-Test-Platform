@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PlanList, PlanListSkeleton } from "@/components/site/plans";
+import { getViewer } from "@/lib/auth/session";
+import { getExamBySlug } from "@/lib/catalog";
+import { trackPaywall } from "@/lib/paywall";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = pageMetadata({
@@ -18,10 +21,24 @@ const included = [
   "Full history of your attempts and results",
 ];
 
-export default function PricingPage() {
+/** What the student was trying to open when a paywall sent them here (?from=). */
+const UNLOCK: Record<string, string> = {
+  results: "See where you lost points",
+  topics: "See where you lost points",
+  review: "Unlock the full answer review",
+  explanations: "Unlock a worked explanation for every question",
+  retake: "Retake any exam as often as you like",
+  bank: "Unlock the question bank",
+  exam: "Unlock this exam and the full mock library",
+};
+
+export default function PricingPage({ searchParams }: PageProps<"/pricing">) {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-12 sm:px-6 sm:pt-16">
       <header className="max-w-2xl">
+        <Suspense fallback={null}>
+          <FromPaywall searchParams={searchParams} />
+        </Suspense>
         <h1 className="font-display text-4xl font-medium text-ink-950 sm:text-5xl">Simple, honest pricing</h1>
         <p className="mt-4 text-lg text-ink-600">
           One membership, full access to every track, question and test. Free exams stay open with an account, and
@@ -45,5 +62,23 @@ export default function PricingPage() {
         </ul>
       </section>
     </div>
+  );
+}
+
+async function FromPaywall({ searchParams }: { searchParams: PageProps<"/pricing">["searchParams"] }) {
+  const sp = await searchParams;
+  const slug = typeof sp.exam === "string" ? sp.exam.slice(0, 120) : null;
+  const from = typeof sp.from === "string" && Object.hasOwn(UNLOCK, sp.from) ? sp.from : slug ? "exam" : null;
+  if (!from) return null;
+  const [viewer, exam] = await Promise.all([getViewer(), slug ? getExamBySlug(slug) : null]);
+  if (viewer && !viewer.hasPremium) await trackPaywall("paywall_click", from, exam?.slug ?? null);
+  const line = UNLOCK[from];
+  return (
+    <p className="mb-4 inline-flex max-w-full items-center gap-2 rounded-full bg-mark-50 px-3.5 py-1.5 text-sm font-medium text-mark-600">
+      <span className="truncate">
+        {line}
+        {exam ? <span className="font-normal text-ink-600"> · {exam.title}</span> : null}
+      </span>
+    </p>
   );
 }

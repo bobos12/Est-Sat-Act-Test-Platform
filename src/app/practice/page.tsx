@@ -4,6 +4,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { LockIcon } from "@/components/site/locked";
 import { upgradeHref } from "@/lib/access";
+import { trackPaywall } from "@/lib/paywall";
 import Link from "next/link";
 import { requireViewer } from "@/lib/auth/session";
 import type { BankOverview } from "@/lib/bank-types";
@@ -42,6 +43,7 @@ async function Bank({ searchParams }: { searchParams: PageProps<"/practice">["se
   if (error) throw new Error("We couldn't load the question bank. Please refresh.");
   const overview = data as BankOverview;
   if (overview.locked) {
+    await trackPaywall("paywall_view", "bank");
     const questions = overview.subjects.reduce((n, s) => n + s.total, 0);
     return (
       <>

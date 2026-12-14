@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { ButtonLink } from "@/components/ui/button";
 import { getFeatureAccess, upgradeHref } from "@/lib/access";
 import { getViewer } from "@/lib/auth/session";
+import { trackPaywall } from "@/lib/paywall";
 import { difficultyLabel, getExamBySlug, getPublishedExams, getSubjects, getTopics, type CatalogExam, type Subject } from "@/lib/catalog";
 import { absoluteUrl, breadcrumbs, isoDuration, JsonLd, ORG_ID, pageMetadata } from "@/lib/seo";
 import { TRACK_CONTENT, trackOfFamily } from "@/lib/tracks";
@@ -201,11 +202,12 @@ async function StartPanel({ exam, searchParams }: { exam: CatalogExam; searchPar
   }
 
   if (exam.access === "premium" && !viewer.hasPremium) {
+    await trackPaywall("paywall_view", "exam", exam.slug);
     return (
       <>
         <p className="font-medium text-ink-950">Included with Premium</p>
         <p className="mt-1.5 text-sm text-ink-600">Subscribe to unlock this exam and the full mock library.</p>
-        <ButtonLink href={`/pricing?exam=${encodeURIComponent(exam.slug)}`} className="mt-5 w-full" size="lg">
+        <ButtonLink href={upgradeHref("exam", exam.slug)} className="mt-5 w-full" size="lg">
           See plans
         </ButtonLink>
       </>
@@ -251,6 +253,7 @@ async function StartPanel({ exam, searchParams }: { exam: CatalogExam; searchPar
 
   // Finished once and retakes are Premium: offer the upgrade instead of a Start button that would be refused.
   if (!open && history.length && !access.retake) {
+    await trackPaywall("paywall_view", "retake", exam.slug);
     return (
       <>
         <p className="font-medium text-ink-950">Retakes are included with Premium</p>

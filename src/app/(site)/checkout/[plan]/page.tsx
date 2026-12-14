@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireViewer } from "@/lib/auth/session";
 import { getActivePlans } from "@/lib/catalog";
+import { trackPaywall } from "@/lib/paywall";
 import { PLAN_EXTRAS } from "@/lib/marketing";
 import { createClient } from "@/lib/supabase/server";
 import { ManualCheckout, PendingCard } from "../checkout-form";
@@ -41,6 +42,7 @@ async function Checkout({ params }: { params: PageProps<"/checkout/[plan]">["par
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (!pending) await trackPaywall("checkout_start", plan.code);
 
   return (
     <div className="mt-6">

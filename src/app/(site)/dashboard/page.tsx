@@ -9,6 +9,7 @@ import { QuickStart } from "@/components/dashboard/quick-start";
 import { TimeLeft } from "@/components/dashboard/time-left";
 import { LockIcon } from "@/components/site/locked";
 import { getFeatureAccess, upgradeHref } from "@/lib/access";
+import { trackPaywall } from "@/lib/paywall";
 import { getAnnouncements } from "@/lib/announcements";
 import { requireViewer } from "@/lib/auth/session";
 import { formatPrice, getActivePlans, getPublishedExams, getSubjects, type CatalogExam, type Subject } from "@/lib/catalog";
@@ -183,6 +184,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
 
   // Topic mastery across every finished attempt (null: the topic breakdown is a Premium feature), and the trend.
   const topicsLocked = mastery == null && !masteryError;
+  if (topicsLocked) await trackPaywall("paywall_view", "dashboard");
   const topics = ((mastery ?? []) as { topic: string; correct: number; total: number }[])
     .filter((t) => t.topic && !/^uncategori[sz]ed$/i.test(t.topic))
     .map((t) => ({ ...t, pct: t.total ? Math.round((100 * t.correct) / t.total) : 0 }))

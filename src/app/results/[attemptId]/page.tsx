@@ -8,8 +8,9 @@ import { requireViewer } from "@/lib/auth/session";
 import { redirectIfRevoked } from "@/lib/auth/single-session";
 import type { RichContent } from "@/lib/content";
 import { ContentGuard } from "@/components/exam/content-guard";
-import { Locked, TopicRowsPreview } from "@/components/site/locked";
+import { Locked, LockIcon, TopicRowsPreview } from "@/components/site/locked";
 import { getFeatureAccess, upgradeHref } from "@/lib/access";
+import { trackPaywall } from "@/lib/paywall";
 import { protectPayload, watermarkFor } from "@/lib/protect";
 import { SCORE_MAX, SCORE_MIN, scaledScore, scoreRange } from "@/lib/score";
 import { createClient } from "@/lib/supabase/server";
@@ -50,6 +51,8 @@ type Review = {
   stimuli: { id: string; title: string | null; attribution: string | null; content: RichContent }[];
   /** Parts held back for students without Premium (stripped on the server). */
   locked?: { review: boolean; explanations: boolean; topics: boolean };
+  /** When topics are locked: names of the weakest topics only, weakest first (max 3). */
+  weak_topics?: string[];
 };
 
 export default function ResultsPage({ params }: PageProps<"/results/[attemptId]">) {
@@ -84,6 +87,7 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
   const a = review.attempt;
   const locked = review.locked ?? { review: false, explanations: false, topics: false };
   const upgrade = (from: string) => upgradeHref(from, review.exam.slug);
+  if (locked.topics || locked.review) await trackPaywall("paywall_view", "results", review.exam.slug);
   const percent = Math.round(Number(a.percent));
   const range = scoreRange(a.correct_count, review.exam.score_scale);
   const floor = SCORE_MIN;
@@ -156,7 +160,9 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
         )}
       </div>
 
-      {locked.topics ? (
+      {locked.topics && review.weak_topics?.length ? (
+        <WeakTopicsUpsell topics={review.weak_topics} href={upgrade("topics")} />
+      ) : locked.topics ? (
         <Locked
           className="mt-12"
           title="See where you lost points"
@@ -221,6 +227,45 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
         )}
       </section>
     </>
+  );
+}
+
+/**
+ * The upgrade moment for free students: the weakest topic names are real, the points
+ * lost per topic are not sent to the browser and show as a blurred placeholder.
+ */
+function WeakTopicsUpsell({ topics, href }: { topics: string[]; href: string }) {
+  return (
+    <section className="mt-12 overflow-hidden rounded-[var(--radius-lg)] bg-white ring-1 ring-line">
+      <div className="p-6 sm:p-8">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-mark-500">Where you lost points</p>
+        <h2 className="mt-2 font-display text-2xl leading-tight text-ink-950">
+          {topics.length === 1 ? "Your weakest topic" : `Your ${topics.length} weakest topics`}
+        </h2>
+        <ol className="mt-5 divide-y divide-line">
+          {topics.map((t, i) => (
+            <li key={t} className="flex items-center gap-3 py-3.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-danger-600/10 text-xs font-semibold text-danger-600 tabular">
+                {i + 1}
+              </span>
+              <span className="min-w-0 flex-1 font-medium text-ink-900">{t}</span>
+              <span aria-hidden className="flex shrink-0 select-none items-center gap-2 blur-[5px]">
+                <span className="h-2 w-16 rounded-full bg-danger-600/50 sm:w-24" />
+                <span className="text-sm font-semibold text-danger-600 tabular">−00 pts</span>
+              </span>
+              <LockIcon className="h-4 w-4 shrink-0 text-ink-400" />
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-sm leading-relaxed text-ink-600">
+          Premium shows how many points each topic cost you, the questions you missed, and a worked explanation for
+          every one, so you know exactly what to practise next.
+        </p>
+        <ButtonLink href={href} className="mt-5 w-full sm:w-auto">
+          See my full breakdown
+        </ButtonLink>
+      </div>
+    </section>
   );
 }
 
