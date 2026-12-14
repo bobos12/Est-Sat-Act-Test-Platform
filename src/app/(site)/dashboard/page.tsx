@@ -279,6 +279,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
             now={now}
             subjectName={(e) => subjectById.get(e.subject_id)?.name ?? ""}
             allFreeDone={!premium && lockedExams.length > 0}
+            explanations={access.explanations}
             fromPrice={fromPrice}
           />
           <dl className="grid grid-cols-2 gap-2.5">
@@ -511,6 +512,7 @@ function UpNext({
   subjectName,
   allFreeDone,
   fromPrice,
+  explanations,
 }: {
   open?: OpenAttempt;
   next?: CatalogExam;
@@ -520,6 +522,7 @@ function UpNext({
   subjectName: (e: CatalogExam) => string;
   allFreeDone: boolean;
   fromPrice: string | null;
+  explanations: boolean;
 }) {
   const primary = "dash-glow inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-mark-500 px-6 font-semibold text-white transition hover:bg-mark-600";
   const secondary = "inline-flex h-12 items-center justify-center rounded-xl px-4 font-semibold text-ink-300 transition hover:text-white";
@@ -578,7 +581,7 @@ function UpNext({
         {isRetake && best != null ? ` · your best: ${best}` : ""}
       </p>
       {firstEver ? (
-        <p className="mt-3 max-w-md text-sm text-ink-400">The timer starts as soon as you press Start. Take it like the real test. When you finish, you&apos;ll get your score out of 800 and an explanation for every question.</p>
+        <p className="mt-3 max-w-md text-sm text-ink-400">The timer starts as soon as you press Start. Take it like the real test. When you finish, you&apos;ll get your score out of 800{explanations ? " and an explanation for every question" : " and how many you got right"}.</p>
       ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={primary}>
