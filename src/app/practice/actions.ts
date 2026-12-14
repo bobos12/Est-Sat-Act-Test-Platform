@@ -58,6 +58,7 @@ export async function createPracticeSession(_: CreateState, formData: FormData):
       };
     }
     if (error.message.includes("AUTH_REQUIRED")) redirect("/sign-in?next=/practice");
+    if (error.message.includes("PREMIUM_REQUIRED")) redirect("/pricing?from=bank");
     if (error.message.includes("DAILY_LIMIT")) return { error: "You've reached today's practice limit. More questions open up within 24 hours." };
     return { error: "We couldn't start the session. Please try again." };
   }
@@ -144,6 +145,7 @@ export async function restartSession(formData: FormData) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("bank_restart_session", { p_session: id.data });
   redirectIfRevoked(error, "/practice");
+  if (error?.message.includes("PREMIUM_REQUIRED")) redirect("/pricing?from=bank");
   if (error) redirect(`/practice?error=${encodeURIComponent("We couldn't restart that session. Please try again.")}`);
   redirect(`/practice/${data as string}`);
 }

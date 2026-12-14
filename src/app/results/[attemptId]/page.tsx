@@ -8,6 +8,8 @@ import { requireViewer } from "@/lib/auth/session";
 import { redirectIfRevoked } from "@/lib/auth/single-session";
 import type { RichContent } from "@/lib/content";
 import { ContentGuard } from "@/components/exam/content-guard";
+import { Locked, TopicRowsPreview } from "@/components/site/locked";
+import { getFeatureAccess, upgradeHref } from "@/lib/access";
 import { protectPayload, watermarkFor } from "@/lib/protect";
 import { SCORE_MAX, SCORE_MIN, scaledScore, scoreRange } from "@/lib/score";
 import { createClient } from "@/lib/supabase/server";
@@ -34,7 +36,7 @@ type Review = {
     id: string;
     position: number;
     stem: RichContent;
-    explanation: RichContent;
+    explanation: RichContent | null;
     stimulus_id: string | null;
     topic: string | null;
     skill: string | null;
@@ -46,6 +48,8 @@ type Review = {
     options: { id: string; label: string; content: RichContent; is_correct: boolean }[] | null;
   }[];
   stimuli: { id: string; title: string | null; attribution: string | null; content: RichContent }[];
+  /** Parts held back for students without Premium (stripped on the server). */
+  locked?: { review: boolean; explanations: boolean; topics: boolean };
 };
 
 export default function ResultsPage({ params }: PageProps<"/results/[attemptId]">) {
@@ -66,7 +70,10 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
   const { attemptId } = await params;
   const viewer = await requireViewer(`/results/${attemptId}`);
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_attempt_review", { p_attempt: attemptId });
+  const [{ data, error }, access] = await Promise.all([
+    supabase.rpc("get_attempt_review", { p_attempt: attemptId }),
+    getFeatureAccess(),
+  ]);
   if (error) {
     redirectIfRevoked(error, `/results/${attemptId}`);
     if (error.message.includes("ATTEMPT_OPEN")) redirect(`/exam/${attemptId}`);
@@ -75,6 +82,8 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
   }
   const review = await protectPayload(data as Review, viewer.id);
   const a = review.attempt;
+  const locked = review.locked ?? { review: false, explanations: false, topics: false };
+  const upgrade = (from: string) => upgradeHref(from, review.exam.slug);
   const percent = Math.round(Number(a.percent));
   const range = scoreRange(a.correct_count, review.exam.score_scale);
   const floor = SCORE_MIN;
@@ -135,13 +144,27 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
       </section>
 
       <div className="mt-6 flex flex-wrap gap-3">
-        <ButtonLink href="#review">Review my answers</ButtonLink>
-        <ButtonLink href={`/exams/${review.exam.slug}`} variant="secondary">
-          Retake this exam
-        </ButtonLink>
+        <ButtonLink href="#review">{locked.review ? "Unlock the answer review" : "Review my answers"}</ButtonLink>
+        {access.retake ? (
+          <ButtonLink href={`/exams/${review.exam.slug}`} variant="secondary">
+            Retake this exam
+          </ButtonLink>
+        ) : (
+          <ButtonLink href={upgrade("retake")} variant="secondary">
+            Retake with Premium
+          </ButtonLink>
+        )}
       </div>
 
-      {topics.length ? (
+      {locked.topics ? (
+        <Locked
+          className="mt-12"
+          title="See where you lost points"
+          body="Premium shows your score on every topic, weakest first, so you know exactly what to practise next."
+          href={upgrade("topics")}
+          preview={<TopicRowsPreview />}
+        />
+      ) : topics.length ? (
         <section className="mt-12 grid gap-6 md:grid-cols-[1fr_1.4fr]">
           {weakest ? (
             <div className="rounded-[var(--radius-lg)] bg-mark-50 p-6">
@@ -181,10 +204,44 @@ async function Results({ params }: { params: PageProps<"/results/[attemptId]">["
 
       <section id="review" className="mt-14 scroll-mt-24">
         <h2 className="text-lg font-semibold text-ink-950">Question review</h2>
-        <p className="mt-1 text-sm text-ink-500">Pick a question on the left, or step through with Next.</p>
-        <QuestionReviewer questions={questions} />
+        {locked.review ? (
+          <Locked
+            className="mt-4"
+            title="Review every question"
+            body={`See which ${incorrect + skipped} questions you missed, the right answers, and a worked explanation for each.`}
+            href={upgrade("review")}
+            cta="Unlock the review"
+            preview={<ReviewPreview />}
+          />
+        ) : (
+          <>
+            <p className="mt-1 text-sm text-ink-500">Pick a question on the left, or step through with Next.</p>
+            <QuestionReviewer questions={questions} explanationsHref={locked.explanations ? upgrade("explanations") : undefined} />
+          </>
+        )}
       </section>
     </>
+  );
+}
+
+/** Placeholder for the locked review: no real questions are sent to the browser. */
+function ReviewPreview() {
+  return (
+    <div className="grid gap-4 bg-white p-5 sm:grid-cols-[180px_1fr]">
+      <div className="grid grid-cols-5 gap-1.5 self-start">
+        {Array.from({ length: 20 }, (_, i) => (
+          <span key={i} className={cn("h-8 rounded-md", i % 3 === 0 ? "bg-danger-600/30" : "bg-success-600/30")} />
+        ))}
+      </div>
+      <div className="space-y-3">
+        <span className="block h-4 w-3/4 rounded bg-paper-3" />
+        <span className="block h-4 w-2/3 rounded bg-paper-3" />
+        {["A", "B", "C", "D"].map((l) => (
+          <span key={l} className="block h-11 rounded-xl bg-paper-2" />
+        ))}
+        <span className="block h-20 rounded-xl bg-mark-50" />
+      </div>
+    </div>
   );
 }
 

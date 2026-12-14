@@ -361,3 +361,17 @@ export async function bulkExams(formData: FormData) {
       : withMsg(back, "ok", `${done} ${done === 1 ? "exam" : "exams"} updated.`),
   );
 }
+
+const featureValue = z.enum(["free", "premium"]);
+const featureInput = z.object({ review: featureValue, explanations: featureValue, topics: featureValue, retake: featureValue, bank: featureValue });
+
+/** Free / Premium per feature. Enforced in the database on the next request. */
+export async function saveAccessFeatures(_: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase } = await adminClient();
+  const parsed = featureInput.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: "Choose Free or Premium for every feature." };
+  const { error } = await supabase.rpc("admin_set_access_features", { p: parsed.data });
+  if (error) return { error: error.message };
+  revalidatePath("/admin/exams");
+  return { ok: "Access saved. It applies to students on their next page load." };
+}

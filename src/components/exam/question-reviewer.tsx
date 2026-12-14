@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { RichContentView } from "@/components/exam/rich-content";
 import type { RichContent } from "@/lib/content";
@@ -9,7 +10,7 @@ export type ReviewQuestion = {
   id: string;
   position: number;
   stem: RichContent;
-  explanation: RichContent;
+  explanation: RichContent | null;
   topic: string | null;
   skill: string | null;
   selected_option_id: string | null;
@@ -39,7 +40,8 @@ const statusText: Record<Status, string> = {
   unanswered: "Not answered",
 };
 
-export function QuestionReviewer({ questions }: { questions: ReviewQuestion[] }) {
+/** `explanationsHref`: explanations are locked; show an upgrade prompt where they would be. */
+export function QuestionReviewer({ questions, explanationsHref }: { questions: ReviewQuestion[]; explanationsHref?: string }) {
   const counts = useMemo(() => {
     const c = { all: questions.length, correct: 0, incorrect: 0, unanswered: 0 };
     for (const q of questions) c[statusOf(q)]++;
@@ -249,6 +251,15 @@ export function QuestionReviewer({ questions }: { questions: ReviewQuestion[] })
               <div className="mt-7 rounded-[var(--radius-md)] bg-mark-50 px-5 py-4">
                 <h3 className="text-sm font-semibold text-mark-500">Explanation</h3>
                 <RichContentView content={q.explanation} className="mt-2 leading-relaxed text-ink-800" />
+              </div>
+            ) : explanationsHref ? (
+              <div className="mt-7 flex flex-col gap-3 rounded-[var(--radius-md)] bg-mark-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-ink-700">
+                  <span className="font-semibold text-mark-600">🔒 Explanation</span> · See how to solve this step by step with Premium.
+                </p>
+                <Link href={explanationsHref} className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-mark-500 px-4 text-sm font-semibold text-white hover:bg-mark-600">
+                  Unlock explanations →
+                </Link>
               </div>
             ) : null}
           </div>

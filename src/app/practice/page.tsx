@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
+import { LockIcon } from "@/components/site/locked";
+import { upgradeHref } from "@/lib/access";
+import Link from "next/link";
 import { requireViewer } from "@/lib/auth/session";
 import type { BankOverview } from "@/lib/bank-types";
 import { redirectIfRevoked } from "@/lib/auth/single-session";
@@ -38,6 +41,29 @@ async function Bank({ searchParams }: { searchParams: PageProps<"/practice">["se
   redirectIfRevoked(error, "/practice");
   if (error) throw new Error("We couldn't load the question bank. Please refresh.");
   const overview = data as BankOverview;
+  if (overview.locked) {
+    const questions = overview.subjects.reduce((n, s) => n + s.total, 0);
+    return (
+      <>
+        <section className="rounded-[24px] bg-ink-950 p-5 text-paper sm:p-8">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-sky">
+            <LockIcon className="h-5 w-5" />
+          </span>
+          <h1 className="mt-4 font-display text-3xl leading-tight sm:text-4xl">The question bank is part of Premium</h1>
+          <p className="mt-2 max-w-xl text-ink-300">
+            Practise {questions ? `${questions.toLocaleString("en")} questions` : "every question"} by topic and difficulty, search the bank, and
+            get an explanation the moment you answer.
+          </p>
+          <Link href={upgradeHref("bank")} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-mark-500 px-6 font-semibold text-white hover:bg-mark-600">
+            See plans →
+          </Link>
+        </section>
+        <div aria-hidden inert className="pointer-events-none mt-6 max-h-[640px] select-none overflow-hidden opacity-60 blur-[5px]">
+          <BankHome overview={overview} />
+        </div>
+      </>
+    );
+  }
   return (
     <BankHome
       overview={overview}

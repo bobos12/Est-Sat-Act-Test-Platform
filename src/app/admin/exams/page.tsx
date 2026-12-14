@@ -2,9 +2,11 @@ import Link from "next/link";
 import { ConfirmSubmit, SearchBox, SelectAll, SelectedCount, SubmitButton } from "@/components/admin/client";
 import { btn } from "@/components/admin/btn";
 import { Icon } from "@/components/admin/icons";
-import { Empty, PageHeader, StatCard, StatusBadge, adminDay } from "@/components/admin/ui";
+import { Empty, PageHeader, Panel, StatCard, StatusBadge, adminDay } from "@/components/admin/ui";
 import { adminClient } from "@/lib/admin/server";
+import type { FeatureSettings } from "@/lib/features";
 import { cn } from "@/lib/utils";
+import { AccessForm } from "./access-form";
 import { bulkExams } from "./actions";
 
 export const metadata = { title: "Exams" };
@@ -28,12 +30,13 @@ export default async function AdminExams({ searchParams }: PageProps<"/admin/exa
   const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
   const f: Filters = { q: one("q").trim(), track: one("track"), subject: one("subject"), access: one("access"), status: one("status") };
 
-  const [{ data: exams, error }, { data: subjects }] = await Promise.all([
+  const [{ data: exams, error }, { data: subjects }, { data: accessRow }] = await Promise.all([
     supabase
       .from("exams")
       .select("id, slug, title, status, access, kind, duration_minutes, question_count, origin, updated_at, subjects(code, name), exam_attempts(count)")
       .order("updated_at", { ascending: false }),
     supabase.from("subjects").select("code, name").order("sort_order"),
+    supabase.from("app_settings").select("value").eq("key", "access_features").maybeSingle(),
   ]);
   if (error) throw new Error(error.message);
 
@@ -63,6 +66,7 @@ export default async function AdminExams({ searchParams }: PageProps<"/admin/exa
     all.filter((e) => match(e, k) && (v === "" || (k === "track" ? e.track === v : k === "access" ? e.access === v : k === "status" ? (v === "draft" ? e.status === "draft" || e.status === "in_review" : e.status === v) : true))).length;
   const subjectsInTrack = (subjects ?? []).filter((s) => !f.track || trackOf(s.code) === f.track);
   const anyFilter = Object.values(f).some(Boolean);
+  const features: FeatureSettings = { review: "premium", explanations: "premium", topics: "premium", retake: "premium", bank: "premium", ...(accessRow?.value as Partial<FeatureSettings> | null) };
 
   return (
     <>
@@ -95,6 +99,15 @@ export default async function AdminExams({ searchParams }: PageProps<"/admin/exa
         <StatCard label="Free" value={count("access", "free")} note="Open to every account" href={href({ access: f.access === "free" ? "" : "free" })} active={f.access === "free"} icon="lock" tone="brand" />
         <StatCard label="Premium" value={count("access", "premium")} note="Need an active plan" href={href({ access: f.access === "premium" ? "" : "premium" })} active={f.access === "premium"} icon="crown" />
       </div>
+
+      <Panel
+        className="mt-6"
+        icon="lock"
+        title="Feature access"
+        description="What students without Premium can use. Enforced on the server; admins always have everything."
+      >
+        <AccessForm settings={features} />
+      </Panel>
 
       {/* Filters */}
       <div className="mt-6 space-y-3 rounded-[var(--radius-lg)] bg-white p-4 shadow-[0_1px_2px_rgba(10,15,28,0.04)] ring-1 ring-line">
