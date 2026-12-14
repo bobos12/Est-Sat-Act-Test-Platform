@@ -13,7 +13,8 @@ import { PlanTabs } from "./PlanTabs";
 import { Arrow } from "./Icons";
 import { FREE_START_HREF, TRACKS, TRACK_OF, type ShelfExam } from "@/lib/exam-catalog";
 import { formatPrice, type Plan } from "@/lib/catalog";
-import { CONTACT, TESTIMONIALS, periodLabel, planPitch } from "@/lib/marketing";
+import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, planNote, planPitch } from "@/lib/marketing";
+import { SaleCountdown } from "@/components/site/sale-countdown";
 import { brand } from "@/lib/brand";
 import { absoluteUrl, faqPage, JsonLd, ORG_ID, SITE_ID } from "@/lib/seo";
 
@@ -28,6 +29,7 @@ const css = (vars: Record<string, string>) => vars as React.CSSProperties;
  */
 export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }) {
   const live = exams.filter((e) => e.access !== "soon");
+  const monthly = plans.find((p) => p.period === "months" && p.interval_months === 1)?.price_cents;
   const questionCount = live.reduce((n, e) => n + e.questions, 0);
   const roundedQuestions = questionCount >= 100 ? `${Math.floor(questionCount / 100) * 100}+` : String(questionCount);
   const liveIn = (t: string) => live.filter((e) => TRACK_OF[e.subject] === t).length;
@@ -42,7 +44,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
     { q: "Are these the official exams?", a: "No. TargetScore is an independent practice platform, not affiliated with or endorsed by the EST, SAT or ACT organisers. Our practice tests follow each exam's official format: the same sections, question types, number of questions and timing." },
     { q: "What's free and what needs a membership?", a: "Exams marked FREE only need a free account, no card. A membership unlocks every practice test in the library, on every track." },
     { q: "How do I follow progress?", a: "Every submitted test is saved to your dashboard with an estimated scaled score, the time used, a breakdown by topic and an explanation for every question." },
-    { q: "How do we pay?", a: "In Egyptian pounds through Paymob's secure checkout. We never see or store your card details." },
+    { q: "How do we pay?", a: "A one-time payment in Egyptian pounds by InstaPay or Vodafone Cash. Upload the screenshot at checkout and your access unlocks as soon as we confirm it. Plans don't renew automatically." },
   ];
 
   return (
@@ -239,57 +241,56 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="sec" id="pricing">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="blue" rotate={5} className="note-head" doodle="heart">3 months is the sweet spot!</StickyNote>
+      <StickyNote color="blue" rotate={5} className="note-head" doodle="heart">The Season Pass lasts until exam day!</StickyNote>
       <div>
         <div className="eyebrow">Membership</div>
         <h2 className="h">Simple, <span className="serif">honest</span> pricing.</h2>
       </div>
-      <p>Full access to every track, question and test. Free exams stay open with an account. Cancel anytime.</p>
+      <p>Full access to every track, question and test. Free exams stay open with an account. {PAYMENT_TERMS}.</p>
     </div>
     {plans.length ? (
       <>
       <PlanTabs
-        initial={Math.max(0, plans.findIndex((p) => planPitch(p).popular))}
+        initial={Math.max(0, plans.findIndex((p) => p.is_featured))}
         tabs={plans.map((p) => {
-          const pitch = planPitch(p, plans.find((x) => x.interval_months === 1)?.price_cents);
+          const pitch = planPitch(p, monthly);
           return {
             label: p.name,
-            sub: `${formatPrice(p.interval_months > 1 ? pitch.perMonth : p.price_cents, p.currency)}/mo`,
-            badge: pitch.popular ? "★ Popular" : pitch.save > 0 && p.interval_months > 1 ? `−${pitch.save}%` : undefined,
+            sub: pitch.perMonth ? `${formatPrice(pitch.perMonth, p.currency)}/mo` : formatPrice(pitch.price, p.currency),
+            badge: pitch.featured ? "★ Recommended" : pitch.save > 0 ? `−${pitch.save}%` : undefined,
           };
         })}
       >
         {plans.map((p) => {
-          const pitch = planPitch(p, plans.find((x) => x.interval_months === 1)?.price_cents);
+          const pitch = planPitch(p, monthly);
           return (
-            <div key={p.id} className={`plan rv${pitch.popular ? " pro" : ""}`}>
-              {pitch.popular ? <span className="ribbon">★ Most popular</span> : null}
+            <div key={p.id} className={`plan rv${pitch.featured ? " pro" : ""}`}>
+              {pitch.featured ? <span className="ribbon">★ Recommended</span> : null}
               <div className="top">
                 <h3 className="h">{p.name}</h3>
-                {pitch.compareAtCents ? <span className="save hot">🔥 −{pitch.save}%</span> : pitch.save > 0 ? <span className="save">SAVE {pitch.save}%</span> : null}
+                {pitch.save > 0 ? <span className={`save${pitch.regular ? " hot" : ""}`}>{pitch.regular ? `−${pitch.save}%` : `SAVE ${pitch.save}%`}</span> : null}
               </div>
               <p className="hook">{pitch.hook}</p>
-              {pitch.compareAtCents ? <span className="deal-tag">Limited-time offer</span> : null}
-              <div className={`price${pitch.compareAtCents ? " deal" : ""}`}>
-                {pitch.compareAtCents ? <i className="was"><s>{formatPrice(pitch.compareAtCents, p.currency)}</s></i> : null}
-                <b>{formatPrice(p.price_cents, p.currency)}</b>
-                <span>/ {periodLabel(p.interval_months)}</span>
-                {pitch.savedCents ? <em className="saved">You save {formatPrice(pitch.savedCents, p.currency)}</em> : null}
+              <div className={`price${pitch.regular ? " deal" : ""}`}>
+                {pitch.regular ? <i className="was"><s>{formatPrice(pitch.regular, p.currency)}</s></i> : null}
+                <b>{formatPrice(pitch.price, p.currency)}</b>
+                <span>/ {pitch.period}</span>
               </div>
+              {pitch.saleEndsAt ? <SaleCountdown endsAt={pitch.saleEndsAt} className="per" /> : null}
               <p className="per">
-                {p.interval_months > 1 ? <>Just <b>{formatPrice(pitch.perMonth, p.currency)}</b> a month</> : <>Full access, billed monthly</>}
+                {planNote(p, pitch)}
                 {pitch.perDay ? <> · less than {pitch.perDay} EGP a day</> : null}
               </p>
-              <Link href={`/checkout/${p.code}`} className={`btn ${pitch.popular ? "btn-blue" : "btn-ink"}`}>{pitch.cta} <Arrow s={16} /></Link>
+              <Link href={`/checkout/${p.code}`} className={`btn ${pitch.featured ? "btn-blue" : "btn-ink"}`}>{pitch.cta} <Arrow s={16} /></Link>
               <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
           );
         })}
       </PlanTabs>
       <div className="assure rv">
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Secure checkout by Paymob</span>
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Instant access after payment</span>
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>Cancel anytime</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Pay with InstaPay or Vodafone Cash</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Access unlocks once we confirm your payment</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>{PAYMENT_TERMS}</span>
         <a href={FREE_START_HREF}>Not ready? Take a free exam first →</a>
       </div>
       </>

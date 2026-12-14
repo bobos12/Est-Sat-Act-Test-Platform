@@ -10,7 +10,8 @@ import { quotePlan, submitManualPayment, type Quote } from "./actions";
 type PlanInfo = {
   code: string;
   name: string;
-  months: number;
+  /** When access would end if paid now (from quote_plan). */
+  accessUntil: string;
   priceCents: number;
   compareAtCents?: number;
   currency: string;
@@ -18,6 +19,9 @@ type PlanInfo = {
 };
 
 const egp = (cents: number) => `${Math.round(cents / 100).toLocaleString("en-US")} EGP`;
+const untilText = (iso: string) =>
+  // access_until is the end of the last day (midnight), so show the day before it
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Cairo" }).format(Date.parse(iso) - 1);
 
 export function ManualCheckout({ plan, userId, extendsAccess }: { plan: PlanInfo; userId: string; extendsAccess: boolean }) {
   const [method, setMethod] = useState<PayMethod>("instapay");
@@ -290,7 +294,8 @@ export function ManualCheckout({ plan, userId, extendsAccess }: { plan: PlanInfo
               </Link>
             </div>
             <p className="mt-1 text-sm text-ink-300">
-              {plan.months === 1 ? "1 month" : `${plan.months} months`} of full access{extendsAccess ? ", added after your current access" : ""}
+              Full access until <b className="text-paper">{untilText(quote?.access_until ?? plan.accessUntil)}</b>
+              {extendsAccess ? ", added after your current access" : ""}
             </p>
           </div>
           <div className="space-y-4 px-6 py-5">
@@ -329,7 +334,7 @@ export function ManualCheckout({ plan, userId, extendsAccess }: { plan: PlanInfo
             <dl className="space-y-2 border-t border-line pt-4 text-sm">
               {plan.compareAtCents ? (
                 <div className="flex justify-between text-ink-500">
-                  <dt>Regular price</dt>
+                  <dt>Regular price (offer running now)</dt>
                   <dd className="tabular line-through">{egp(plan.compareAtCents)}</dd>
                 </div>
               ) : null}

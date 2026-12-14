@@ -174,7 +174,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const nextNew = trackExams.find((e) => canTake(e) && !isDone(e) && !mine.get(e.id)?.openId) ?? exams.find((e) => canTake(e) && !isDone(e) && !mine.get(e.id)?.openId);
   const lowest = [...trackExams].filter((e) => isDone(e) && canTake(e)).sort((a, b) => (mine.get(a.id)!.best ?? 0) - (mine.get(b.id)!.best ?? 0))[0];
   const lockedExams = exams.filter((e) => !canTake(e));
-  const monthly = plans.length ? plans.reduce((m, p) => (p.price_cents / p.interval_months < m.price_cents / m.interval_months ? p : m)) : null;
+  const byMonth = plans.filter((p) => p.period === "months");
+  const monthly = byMonth.length ? byMonth.reduce((m, p) => (p.price_cents / p.interval_months < m.price_cents / m.interval_months ? p : m)) : null;
   const fromPrice = monthly ? `${formatPrice(Math.round(monthly.price_cents / monthly.interval_months), monthly.currency)}/month` : null;
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: TZ }).format(now));

@@ -9,7 +9,7 @@ import { pageMetadata } from "@/lib/seo";
 export const metadata: Metadata = pageMetadata({
   title: "Pricing: EST, SAT & ACT Practice Test Membership",
   description:
-    "One membership for every EST, SAT and ACT practice test on TargetScore, with explanations and progress tracking. Free exams stay open. Pay securely in EGP, cancel anytime.",
+    "One membership for every EST, SAT and ACT practice test on TargetScore, with explanations and progress tracking. Free exams stay open. One-time payment in EGP, no auto-renew.",
   path: "/pricing",
 });
 
@@ -42,7 +42,7 @@ export default function PricingPage({ searchParams }: PageProps<"/pricing">) {
         <h1 className="font-display text-4xl font-medium text-ink-950 sm:text-5xl">Simple, honest pricing</h1>
         <p className="mt-4 text-lg text-ink-600">
           One membership, full access to every track, question and test. Free exams stay open with an account, and
-          access starts as soon as your payment is confirmed. Cancel anytime.
+          access starts as soon as your payment is confirmed. One-time payment, no auto-renew.
         </p>
       </header>
       <div className="mt-12">
