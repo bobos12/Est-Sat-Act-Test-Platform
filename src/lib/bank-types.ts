@@ -46,6 +46,8 @@ export type BankSessionSummary = {
 
 export type BankOverview = {
   premium: boolean;
+  /** The question bank is a Premium feature for this student (sessions are refused on the server). */
+  locked?: boolean;
   subjects: BankSubject[];
   categories: BankCategory[];
   totals: { answers: number; correct: number; minutes: number; sessions: number };

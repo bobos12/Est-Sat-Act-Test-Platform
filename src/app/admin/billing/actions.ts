@@ -4,6 +4,7 @@ import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { adminClient } from "@/lib/admin/server";
 import { CATALOG_TAG } from "@/lib/catalog";
+import { cairoLocalToIso } from "@/lib/pricing";
 
 export type PlanState = { error?: string; ok?: string } | undefined;
 
@@ -19,18 +20,34 @@ const planSchema = z.object({
   price: z.coerce.number().min(0, "Price can't be negative.").max(1_000_000),
   currency: z.string().trim().toUpperCase().length(3),
   interval_months: z.coerce.number().int().min(1).max(24),
+  period: z.enum(["days", "months", "sitting"]),
+  period_days: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().int().min(1).max(365).optional()),
+  sitting_track: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.enum(["EST", "SAT", "ACT"]).optional()),
   features: z.string().default(""),
   sort_order: z.coerce.number().int().min(0).default(0),
   is_active: z.preprocess((v) => v === "on", z.boolean()),
+  is_featured: z.preprocess((v) => v === "on", z.boolean()),
+  sale_price: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.coerce.number().min(0).max(1_000_000).optional()),
+  sale_ends_at: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/).optional()),
 });
 
 export async function savePlan(_: PlanState, formData: FormData): Promise<PlanState> {
   const { supabase } = await adminClient();
   const parsed = planSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, price, features, ...rest } = parsed.data;
+  const { id, price, features, period_days, sitting_track, sale_price, sale_ends_at, ...rest } = parsed.data;
+  if (rest.period === "days" && !period_days) return { error: "Enter how many days the plan lasts." };
+  // A sale needs both a price and an end time, below the regular price, ending in the future.
+  const saleEnds = sale_ends_at ? cairoLocalToIso(sale_ends_at) : null;
+  if ((sale_price != null) !== (saleEnds != null)) return { error: "A sale needs both a sale price and an end time (or leave both empty)." };
+  if (sale_price != null && sale_price >= price) return { error: "The sale price must be below the regular price." };
+  if (saleEnds && Date.parse(saleEnds) <= Date.now()) return { error: "The sale end time must be in the future." };
   const row = {
     ...rest,
+    period_days: rest.period === "days" ? period_days : null,
+    sitting_track: rest.period === "sitting" ? (sitting_track ?? null) : null,
+    sale_price_cents: sale_price != null ? Math.round(sale_price * 100) : null,
+    sale_ends_at: saleEnds,
     price_cents: Math.round(price * 100),
     features: features
       .split("\n")
@@ -78,5 +95,31 @@ export async function toggleDiscount(formData: FormData) {
   const { supabase } = await adminClient();
   const id = z.string().uuid().parse(formData.get("id"));
   await supabase.from("discount_codes").update({ is_active: formData.get("active") === "true" }).eq("id", id);
+  revalidatePath("/admin/billing");
+}
+
+const sittingSchema = z.object({
+  name: z.string().trim().min(3, "Name the sitting, e.g. EST January 2027.").max(80),
+  track: z.preprocess((v) => (v === "" || v == null ? undefined : v), z.enum(["EST", "SAT", "ACT"]).optional()),
+  sits_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the exam date."),
+});
+
+/** Official exam dates. The Season Pass runs until the next one. */
+export async function saveSitting(_: PlanState, formData: FormData): Promise<PlanState> {
+  const { supabase } = await adminClient();
+  const parsed = sittingSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { error } = await supabase.from("exam_sittings").insert({ ...parsed.data, track: parsed.data.track ?? null });
+  if (error) return { error: error.message };
+  updateTag(CATALOG_TAG);
+  revalidatePath("/admin/billing");
+  return { ok: `${parsed.data.name} added.` };
+}
+
+export async function deleteSitting(formData: FormData) {
+  const { supabase } = await adminClient();
+  const id = z.string().uuid().parse(formData.get("id"));
+  await supabase.from("exam_sittings").delete().eq("id", id);
+  updateTag(CATALOG_TAG);
   revalidatePath("/admin/billing");
 }

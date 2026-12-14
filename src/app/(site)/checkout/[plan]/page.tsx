@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireViewer } from "@/lib/auth/session";
 import { getActivePlans } from "@/lib/catalog";
-import { PLAN_EXTRAS } from "@/lib/marketing";
+import { trackPaywall } from "@/lib/paywall";
+import { PAYMENT_TERMS } from "@/lib/marketing";
 import { createClient } from "@/lib/supabase/server";
+import { requestTime } from "@/lib/time";
 import { ManualCheckout, PendingCard } from "../checkout-form";
 
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
@@ -32,6 +34,24 @@ async function Checkout({ params }: { params: PageProps<"/checkout/[plan]">["par
   if (!plan) notFound();
 
   const supabase = await createClient();
+  // The server's price for this student right now (sale included) and when their access would end.
+  const { data: q } = await supabase.rpc("quote_plan", { p_plan_code: plan.code, p_code: null });
+  const quote = q as { error?: string; subtotal_cents: number; access_until?: string } | null;
+  if (quote?.error === "NO_SITTING" || !quote || quote.error) {
+    return (
+      <div className="mx-auto mt-10 max-w-xl rounded-[var(--radius-xl)] bg-white p-8 text-center ring-1 ring-line">
+        <h1 className="font-display text-3xl text-ink-950">This plan isn&apos;t available right now</h1>
+        <p className="mt-3 text-ink-600">
+          {quote?.error === "NO_SITTING"
+            ? "The next exam sitting hasn't been announced yet, so we can't set the Season Pass end date. Pick another plan for now."
+            : "Please pick another plan."}
+        </p>
+        <Link href="/pricing" className="mt-6 inline-flex h-11 items-center rounded-[var(--radius-md)] bg-ink-950 px-5 text-sm font-medium text-paper">
+          See plans
+        </Link>
+      </div>
+    );
+  }
   const { data: pending } = await supabase
     .from("payments")
     .select("merchant_reference, amount_cents, plans(name)")
@@ -41,6 +61,7 @@ async function Checkout({ params }: { params: PageProps<"/checkout/[plan]">["par
     .order("created_at", { ascending: false })
     .limit(1)
     .maybeSingle();
+  if (!pending) await trackPaywall("checkout_start", plan.code);
 
   return (
     <div className="mt-6">
@@ -61,15 +82,18 @@ async function Checkout({ params }: { params: PageProps<"/checkout/[plan]">["par
           plan={{
             code: plan.code,
             name: plan.name,
-            months: plan.interval_months,
-            priceCents: plan.price_cents,
-            compareAtCents: PLAN_EXTRAS[plan.code]?.compareAtCents,
+            // Before the pricing migration quote_plan has no access_until: plans then last interval_months.
+            accessUntil: quote.access_until ?? new Date(requestTime() + plan.interval_months * 30 * 86_400_000).toISOString(),
+            priceCents: quote.subtotal_cents,
+            compareAtCents: quote.subtotal_cents < plan.price_cents ? plan.price_cents : undefined,
             currency: plan.currency,
             features: plan.features,
           }}
         />
       )}
-      <p className="mt-6 text-center text-xs text-ink-500">Signed in as {viewer.email}</p>
+      <p className="mt-6 text-center text-xs text-ink-500">
+        {PAYMENT_TERMS} · Signed in as {viewer.email}
+      </p>
     </div>
   );
 }

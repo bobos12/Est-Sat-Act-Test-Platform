@@ -1,26 +1,45 @@
 import { brand } from "@/lib/brand";
+import type { Plan } from "@/lib/catalog";
+import { periodText } from "@/lib/pricing";
 
 /** Marketing extras that sit beside the plans and content in the database. */
 
-/** Strike-through price, badge and "Most popular" flag, keyed by plan code. */
-export const PLAN_EXTRAS: Record<string, { compareAtCents?: number; popular?: boolean; cta: string; hook: string }> = {
-  monthly: { compareAtCents: 60000, cta: "Start monthly", hook: "Try everything. Cancel anytime." },
-  quarterly: { compareAtCents: 125000, popular: true, cta: "Get 3 months", hook: "Covers a full exam season" },
-  yearly: { cta: "Get the full year", hook: "For students aiming for a top score" },
-};
-
-/** Per-month price and saving against the monthly plan, for the pricing cards. */
-export function planPitch(plan: { code: string; price_cents: number; interval_months: number }, monthlyCents?: number) {
-  const perMonth = Math.round(plan.price_cents / plan.interval_months / 100) * 100;
-  const extra = PLAN_EXTRAS[plan.code];
-  const saveVsMonthly = monthlyCents && plan.interval_months > 1 ? Math.round((1 - perMonth / monthlyCents) * 100) : 0;
-  const saveVsCompare = extra?.compareAtCents ? Math.round((1 - plan.price_cents / extra.compareAtCents) * 100) : 0;
-  const perDay = plan.interval_months === 12 ? Math.ceil(plan.price_cents / 365 / 100) : 0;
-  // A crossed-out price sets the saving shown, so the badge always matches what the card shows.
-  return { perMonth, save: saveVsCompare || saveVsMonthly, perDay, cta: extra?.cta ?? "Subscribe", hook: extra?.hook ?? "", popular: Boolean(extra?.popular), compareAtCents: extra?.compareAtCents, savedCents: extra?.compareAtCents ? extra.compareAtCents - plan.price_cents : 0 };
+/**
+ * What a pricing card shows for a plan. Nothing is crossed out unless the plan has a real
+ * sale running (sale price + end time, set on /admin/billing). Savings against the monthly
+ * plan are computed from real prices.
+ */
+export function planPitch(plan: Plan, monthlyCents: number | undefined) {
+  const onSale = plan.on_sale;
+  const price = onSale ? plan.sale_price_cents! : plan.price_cents;
+  const months = plan.period === "months" ? plan.interval_months : 0;
+  const perMonth = months > 1 ? Math.round(price / months / 100) * 100 : 0;
+  const saveVsMonthly = monthlyCents && months > 1 ? Math.round((1 - price / months / monthlyCents) * 100) : 0;
+  const saleSave = onSale ? Math.round((1 - price / plan.price_cents) * 100) : 0;
+  const perDay = months === 12 ? Math.ceil(price / 365 / 100) : 0;
+  return {
+    price,
+    regular: onSale ? plan.price_cents : null,
+    saleEndsAt: onSale ? plan.sale_ends_at : null,
+    save: saleSave || Math.max(0, saveVsMonthly),
+    perMonth,
+    perDay,
+    period: periodText(plan, plan.sitting),
+    cta: `Get ${plan.name}`,
+    hook: plan.description,
+    featured: plan.is_featured,
+  };
 }
 
-export const periodLabel = (months: number) => (months === 1 ? "month" : months === 12 ? "year" : `${months} months`);
+/** The line under a price: what the plan's length means in practice. */
+export function planNote(plan: Plan, pitch: ReturnType<typeof planPitch>) {
+  if (plan.period === "days") return `${plan.period_days} days of full access`;
+  if (plan.period === "sitting") return plan.sitting ? `Full access until ${plan.sitting.name}` : "Full access until your exam";
+  return pitch.perMonth ? `Just ${pitch.perMonth / 100} EGP a month` : "Full access for one month";
+}
+
+/** Payment terms, said the same way everywhere: payment is a one-time transfer. */
+export const PAYMENT_TERMS = "One-time payment, no auto-renew";
 
 /**
  * Real student testimonials only. The homepage section stays hidden while this list is empty.

@@ -89,7 +89,7 @@ export function UnlockBanner({ locked, compact = false }: { locked: Locked[]; co
           >
             Unlock all {locked.length} {locked.length === 1 ? "exam" : "exams"} →
           </Link>
-          <p className="mt-3 text-center text-xs text-ink-500">Instant access after payment · Cancel anytime</p>
+          <p className="mt-3 text-center text-xs text-ink-500">One-time payment · no auto-renew</p>
         </div>
       </div>
     </section>

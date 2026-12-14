@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
@@ -30,6 +30,7 @@ async function Session({ params }: { params: PageProps<"/practice/[sessionId]">[
   if (error) {
     redirectIfRevoked(error, `/practice/${sessionId}`);
     if (error.message.includes("SESSION_NOT_FOUND") || error.code === "22P02") notFound();
+    if (error.message.includes("PREMIUM_REQUIRED")) redirect("/practice");
     throw new Error("We couldn't load this session. Please refresh.");
   }
   const payload = await protectPayload(data as BankSessionPayload, viewer.id);

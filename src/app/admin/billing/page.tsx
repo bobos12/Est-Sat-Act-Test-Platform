@@ -5,21 +5,26 @@ import { Icon } from "@/components/admin/icons";
 import { Badge, Callout, Empty, PageHeader, Panel, StatusBadge, adminDate, adminDay, money } from "@/components/admin/ui";
 import { adminClient } from "@/lib/admin/server";
 import { requestTime } from "@/lib/time";
-import { toggleDiscount } from "./actions";
+import { periodText, saleActive, seasonSitting, sittingDate, type Sitting } from "@/lib/pricing";
+import { deleteSitting, toggleDiscount } from "./actions";
 import { DiscountForm } from "./discount-form";
 import { PlanForm } from "./plan-form";
+import { SittingForm } from "./sitting-form";
 
 export const metadata = { title: "Plans & discounts" };
 
 export default async function Billing() {
   const { supabase } = await adminClient();
-  const [{ data: plans }, { data: codes }, { data: events }, { data: sales }] = await Promise.all([
+  const [{ data: plans }, { data: codes }, { data: events }, { data: sales }, { data: sittings }] = await Promise.all([
     supabase.from("plans").select("*").order("sort_order"),
     supabase.from("discount_codes").select("*").order("created_at", { ascending: false }),
     supabase.from("payment_events").select("id, provider, event_type, signature_valid, error, received_at").not("error", "is", null).order("received_at", { ascending: false }).limit(10),
     supabase.from("payments").select("plan_id, amount_cents, currency").eq("status", "succeeded").limit(50000),
+    supabase.from("exam_sittings").select("id, name, track, sits_on").order("sits_on"),
   ]);
   const now = requestTime();
+  const today = new Date(now).toISOString().slice(0, 10);
+  const upcoming = (sittings ?? []).filter((s) => s.sits_on >= today);
 
   const perPlan = new Map<string, { n: number; cents: number }>();
   for (const s of sales ?? []) {
@@ -58,6 +63,9 @@ export default async function Billing() {
                             <span className="flex items-center gap-2">
                               <span className="font-semibold text-ink-950">{p.name}</span>
                               {p.is_active ? <Badge tone="success">Visible</Badge> : <Badge>Hidden</Badge>}
+                              {p.is_featured ? <Badge tone="brand">Recommended</Badge> : null}
+                              {saleActive(p, now) ? <Badge tone="danger">On sale</Badge> : null}
+                              {p.period === "sitting" && !seasonSitting(upcoming as Sitting[], new Date(now), p.sitting_track) ? <Badge tone="warning">No sitting set</Badge> : null}
                             </span>
                             <span className="text-xs text-ink-500">
                               <span className="font-mono">/checkout/{p.code}</span> · {sold ? `${sold.n} sold · ${money(sold.cents, p.currency)}` : "no sales yet"}
@@ -65,7 +73,10 @@ export default async function Billing() {
                           </span>
                           <span className="text-right">
                             <span className="block text-lg font-semibold tabular text-ink-950">{money(p.price_cents, p.currency)}</span>
-                            <span className="text-xs text-ink-500">{p.interval_months === 1 ? "per month" : `for ${p.interval_months} months`}</span>
+                            <span className="text-xs text-ink-500">
+                              {saleActive(p, now) ? `${money(p.sale_price_cents, p.currency)} on sale · ` : ""}
+                              {periodText(p, seasonSitting(upcoming as Sitting[], new Date(now), p.sitting_track))}
+                            </span>
                           </span>
                         </summary>
                         <div className="border-t border-line bg-paper/50 px-5 py-5">
@@ -89,6 +100,34 @@ export default async function Billing() {
         </div>
 
         <div className="space-y-6">
+          <Panel title="Exam sittings" description="Official exam dates. A Season Pass runs until the next one (at least 14 days away)." icon="clock">
+            <div className="border-b border-line p-5">
+              <SittingForm />
+            </div>
+            {upcoming.length ? (
+              <ul className="divide-y divide-line">
+                {upcoming.map((s) => (
+                  <li key={s.id} className="flex items-center gap-3 px-5 py-3 text-sm">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-ink-950">{s.name}</p>
+                      <p className="text-xs text-ink-500">
+                        {s.track ?? "Any track"} · {sittingDate(s.sits_on)}
+                      </p>
+                    </div>
+                    <form action={deleteSitting}>
+                      <input type="hidden" name="id" value={s.id} />
+                      <SubmitButton size="xs" variant="secondary" pendingLabel="Removing…">
+                        Remove
+                      </SubmitButton>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty icon="clock">No upcoming sittings. The Season Pass is hidden until you add one.</Empty>
+            )}
+          </Panel>
+
           <Panel title="Discount codes" icon="tag">
             <div className="border-b border-line p-5">
               <DiscountForm />
