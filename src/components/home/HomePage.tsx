@@ -14,6 +14,7 @@ import { Arrow } from "./Icons";
 import { FREE_START_HREF, TRACKS, TRACK_OF, type ShelfExam } from "@/lib/exam-catalog";
 import { formatPrice, type Plan } from "@/lib/catalog";
 import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, currentOffer, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
+import { PAYMENT } from "@/lib/payment-config";
 import { SaleOffer } from "@/components/site/sale-countdown";
 import { brand } from "@/lib/brand";
 import { absoluteUrl, faqPage, JsonLd, ORG_ID, SITE_ID } from "@/lib/seo";
@@ -372,12 +373,40 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
         <h2 className="h">Need help? <span className="serif">We&apos;re one message away.</span></h2>
       </div>
     </div>
-    <div className="contact-grid">
-      <a className="par rv" href={`mailto:${CONTACT.email}`}><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><h4>Email</h4><p>{CONTACT.email}</p></a>
-      {CONTACT.whatsapp ? <a className="par rv" href={`https://wa.me/${CONTACT.whatsapp}`} target="_blank" rel="noreferrer"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12a9 9 0 01-13.5 7.8L3 21l1.3-4.4A9 9 0 1121 12z"/></svg></span><h4>WhatsApp</h4><p>Direct support</p></a> : null}
+    <div className="rv grid gap-4 md:grid-cols-2">
+      <a
+        href={`https://wa.me/${PAYMENT.whatsapp}?text=${encodeURIComponent("Hi TargetScore, I have a question.")}`}
+        target="_blank"
+        rel="noreferrer"
+        className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b7a43] to-[#075c34] p-5 text-white shadow-[0_22px_44px_-24px_rgba(7,92,52,.9)] transition hover:-translate-y-1 sm:p-7"
+      >
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#12a150]">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3a.5.5 0 000-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.1.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.4-.3z"/></svg>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-white/80">Chat on WhatsApp</span>
+          <span className="mt-0.5 block text-xl font-bold tracking-tight tabular-nums sm:text-2xl">0111 565 5645</span>
+        </span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 transition group-hover:bg-white group-hover:text-[#075c34]"><Arrow s={18} /></span>
+      </a>
+      <a
+        href={`mailto:${CONTACT.email}`}
+        className="group flex items-center gap-4 rounded-3xl border border-[#dfe5f2] bg-gradient-to-br from-white to-[#f1f5ff] p-5 text-[#0a0f1c] shadow-[0_22px_44px_-30px_rgba(21,89,237,.6)] transition hover:-translate-y-1 hover:border-[#1559ed] sm:p-7"
+      >
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1559ed] text-white">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm text-[#5b6478]">Send us an email</span>
+          <span className="mt-0.5 block whitespace-nowrap text-[clamp(0.8125rem,4.3vw,1.0625rem)] font-bold tracking-tight sm:text-xl">{CONTACT.email}</span>
+        </span>
+        <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1559ed]/10 sm:flex text-[#1559ed] transition group-hover:bg-[#1559ed] group-hover:text-white"><Arrow s={18} /></span>
+      </a>
+    </div>
+    {CONTACT.instagram || CONTACT.tiktok ? <div className="contact-grid mt-4">
       {CONTACT.instagram ? <a className="par rv" href={`https://instagram.com/${CONTACT.instagram}`} target="_blank" rel="noreferrer"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg></span><h4>Instagram</h4><p>@{CONTACT.instagram}</p></a> : null}
       {CONTACT.tiktok ? <a className="par rv" href={`https://tiktok.com/@${CONTACT.tiktok}`} target="_blank" rel="noreferrer"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M14 3v11a4 4 0 11-4-4M14 3c0 3 2 5 5 5"/></svg></span><h4>TikTok</h4><p>@{CONTACT.tiktok}</p></a> : null}
-    </div>
+    </div> : null}
   </div>
 </section>
 

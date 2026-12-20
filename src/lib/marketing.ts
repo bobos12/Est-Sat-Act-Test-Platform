@@ -79,10 +79,9 @@ export const PAYMENT_TERMS = "One-time payment, no auto-renew";
  */
 export const TESTIMONIALS: { name: string; detail: string; quote: string }[] = [];
 
-/** Contact channels. Empty values are not shown. */
+/** Contact channels. Empty values are not shown. The WhatsApp number is in lib/payment-config.ts. */
 export const CONTACT = {
   email: brand.supportEmail,
-  whatsapp: "", // e.g. "201000000000" (international format, digits only)
   instagram: "", // handle without @
   tiktok: "", // handle without @
 };
