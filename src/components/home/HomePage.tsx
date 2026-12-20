@@ -378,29 +378,39 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
         href={`https://wa.me/${PAYMENT.whatsapp}?text=${encodeURIComponent("Hi TargetScore, I have a question.")}`}
         target="_blank"
         rel="noreferrer"
-        className="group relative flex items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b7a43] to-[#075c34] p-5 text-white shadow-[0_22px_44px_-24px_rgba(7,92,52,.9)] transition hover:-translate-y-1 sm:p-7"
+        className="group flex flex-col gap-5 rounded-3xl border border-[#e3e8f2] bg-white p-5 text-[#0a0f1c] shadow-[0_18px_40px_-30px_rgba(10,15,28,.45)] transition hover:-translate-y-1 hover:border-[#25d366] sm:p-7"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-white text-[#12a150]">
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm0 18.2a8.2 8.2 0 01-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1112 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 01-3.3-2.9c-.3-.4.3-.4.7-1.3a.5.5 0 000-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 00-.7.3 3 3 0 00-.9 2.2 5.2 5.2 0 001.1 2.7 11.8 11.8 0 004.5 4c1.7.7 2.3.8 3.1.6a2.7 2.7 0 001.8-1.2 2.2 2.2 0 00.1-1.2c0-.1-.2-.2-.4-.3z"/></svg>
+        <span className="flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#25d366] text-white">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-bold tracking-tight">WhatsApp</span>
+            <span className="block text-sm text-[#5b6478]">Quickest way to reach us</span>
+          </span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm text-white/80">Chat on WhatsApp</span>
-          <span className="mt-0.5 block text-xl font-bold tracking-tight tabular-nums sm:text-2xl">0111 565 5645</span>
+        <span className="block whitespace-nowrap text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">0111 565 5645</span>
+        <span className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0b7d43] group-hover:bg-[#096437] text-base font-semibold text-white transition">
+          Start a chat <Arrow s={16} />
         </span>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/15 transition group-hover:bg-white group-hover:text-[#075c34]"><Arrow s={18} /></span>
       </a>
       <a
         href={`mailto:${CONTACT.email}`}
-        className="group flex items-center gap-4 rounded-3xl border border-[#dfe5f2] bg-gradient-to-br from-white to-[#f1f5ff] p-5 text-[#0a0f1c] shadow-[0_22px_44px_-30px_rgba(21,89,237,.6)] transition hover:-translate-y-1 hover:border-[#1559ed] sm:p-7"
+        className="group flex flex-col gap-5 rounded-3xl border border-[#e3e8f2] bg-white p-5 text-[#0a0f1c] shadow-[0_18px_40px_-30px_rgba(10,15,28,.45)] transition hover:-translate-y-1 hover:border-[#1559ed] sm:p-7"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1559ed] text-white">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span className="flex items-center gap-4">
+          <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#1559ed] text-white">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          </span>
+          <span className="min-w-0">
+            <span className="block text-lg font-bold tracking-tight">Email</span>
+            <span className="block text-sm text-[#5b6478]">For longer questions</span>
+          </span>
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm text-[#5b6478]">Send us an email</span>
-          <span className="mt-0.5 block whitespace-nowrap text-[clamp(0.8125rem,4.3vw,1.0625rem)] font-bold tracking-tight sm:text-xl">{CONTACT.email}</span>
+        <span className="block whitespace-nowrap text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">{CONTACT.email}</span>
+        <span className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#1559ed] group-hover:bg-[#1048c4] text-base font-semibold text-white transition">
+          Send an email <Arrow s={16} />
         </span>
-        <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1559ed]/10 sm:flex text-[#1559ed] transition group-hover:bg-[#1559ed] group-hover:text-white"><Arrow s={18} /></span>
       </a>
     </div>
     {CONTACT.instagram || CONTACT.tiktok ? <div className="contact-grid mt-4">
