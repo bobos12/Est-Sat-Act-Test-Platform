@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PlanList, PlanListSkeleton } from "@/components/site/plans";
+import { CurrentOffer, PlanList, PlanListSkeleton } from "@/components/site/plans";
 import { getViewer } from "@/lib/auth/session";
 import { getExamBySlug } from "@/lib/catalog";
 import { trackPaywall } from "@/lib/paywall";
@@ -35,7 +35,8 @@ const UNLOCK: Record<string, string> = {
 export default function PricingPage({ searchParams }: PageProps<"/pricing">) {
   return (
     <div className="mx-auto max-w-6xl px-5 pb-24 pt-12 sm:px-6 sm:pt-16">
-      <header className="max-w-2xl">
+      <header className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
         <Suspense fallback={null}>
           <FromPaywall searchParams={searchParams} />
         </Suspense>
@@ -44,6 +45,10 @@ export default function PricingPage({ searchParams }: PageProps<"/pricing">) {
           One membership, full access to every track, question and test. Free exams stay open with an account, and
           access starts as soon as your payment is confirmed. One-time payment, no auto-renew.
         </p>
+        </div>
+        <Suspense fallback={null}>
+          <CurrentOffer />
+        </Suspense>
       </header>
       <div className="mt-12">
         <Suspense fallback={<PlanListSkeleton />}>

@@ -18,6 +18,15 @@ export function monthlyPrice(plans: Plan[]) {
   return m?.on_sale ? m.sale_price_cents! : m?.price_cents;
 }
 
+/** The running sale to announce beside the heading: the one ending soonest and the plans it covers. */
+export function currentOffer(plans: Plan[]) {
+  const onSale = plans.filter((p) => p.on_sale && p.sale_ends_at);
+  if (!onSale.length) return null;
+  const endsAt = onSale.map((p) => p.sale_ends_at!).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+  const covered = onSale.filter((p) => Date.parse(p.sale_ends_at!) === Date.parse(endsAt));
+  return { endsAt, save: Math.max(...covered.map((p) => planPitch(p, undefined).save)), plans: covered.map((p) => p.name) };
+}
+
 /** The sticky note beside the pricing heading, only about a plan that is on sale to buy. */
 export function pricingNote(plans: Plan[]) {
   const top = plans.find((p) => p.is_featured);

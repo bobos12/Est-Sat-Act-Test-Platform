@@ -1,12 +1,18 @@
 import { ButtonLink } from "@/components/ui/button";
 import { formatPrice, getActivePlans, type Plan } from "@/lib/catalog";
-import { PAYMENT_TERMS, monthlyPrice, planNote, planPitch } from "@/lib/marketing";
-import { SaleCountdown } from "./sale-countdown";
+import { PAYMENT_TERMS, currentOffer, monthlyPrice, planNote, planPitch } from "@/lib/marketing";
+import { SaleOffer } from "./sale-countdown";
 import { cn } from "@/lib/utils";
 
 /** Lists active plans from the database. No placeholder prices are ever shown. */
 export async function PlanList() {
   return <PlanCards plans={await getActivePlans()} />;
+}
+
+/** The running sale, shown once beside the page heading. */
+export async function CurrentOffer() {
+  const offer = currentOffer(await getActivePlans());
+  return offer ? <SaleOffer {...offer} /> : null;
 }
 
 export function PlanCards({ plans }: { plans: Plan[] }) {
@@ -85,7 +91,6 @@ export function PlanCards({ plans }: { plans: Plan[] }) {
                 {planNote(plan, pitch)}
                 {pitch.perDay ? ` · less than ${pitch.perDay} EGP a day` : ""}
               </p>
-              {pitch.saleEndsAt ? <SaleCountdown endsAt={pitch.saleEndsAt} dark={dark} /> : null}
               <ButtonLink href={`/checkout/${plan.code}`} variant={dark ? "primary" : "accent"} className="mt-6 w-full">
                 {pitch.cta} →
               </ButtonLink>

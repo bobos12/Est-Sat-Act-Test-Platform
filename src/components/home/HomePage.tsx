@@ -13,8 +13,8 @@ import { PlanTabs } from "./PlanTabs";
 import { Arrow } from "./Icons";
 import { FREE_START_HREF, TRACKS, TRACK_OF, type ShelfExam } from "@/lib/exam-catalog";
 import { formatPrice, type Plan } from "@/lib/catalog";
-import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
-import { SaleCountdown } from "@/components/site/sale-countdown";
+import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, currentOffer, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
+import { SaleOffer } from "@/components/site/sale-countdown";
 import { brand } from "@/lib/brand";
 import { absoluteUrl, faqPage, JsonLd, ORG_ID, SITE_ID } from "@/lib/seo";
 
@@ -28,9 +28,11 @@ const css = (vars: Record<string, string>) => vars as React.CSSProperties;
  * Wrapped in `.sh` so the brand styles never leak into the exam engine / admin.
  */
 export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }) {
+  const pricingIntro = `Full access to every track, question and test. Free exams stay open with an account. ${PAYMENT_TERMS}.`;
   const live = exams.filter((e) => e.access !== "soon");
   const monthly = monthlyPrice(plans);
-  const note = pricingNote(plans);
+  const offer = currentOffer(plans);
+  const note = offer ? null : pricingNote(plans);
   const questionCount = live.reduce((n, e) => n + e.questions, 0);
   const roundedQuestions = questionCount >= 100 ? `${Math.floor(questionCount / 100) * 100}+` : String(questionCount);
   const liveIn = (t: string) => live.filter((e) => TRACK_OF[e.subject] === t).length;
@@ -246,8 +248,9 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
       <div>
         <div className="eyebrow">Membership</div>
         <h2 className="h">Simple, <span className="serif">honest</span> pricing.</h2>
+        {offer ? <p className="mt-4">{pricingIntro}</p> : null}
       </div>
-      <p>Full access to every track, question and test. Free exams stay open with an account. {PAYMENT_TERMS}.</p>
+      {offer ? <SaleOffer {...offer} /> : <p>{pricingIntro}</p>}
     </div>
     {plans.length ? (
       <>
@@ -283,7 +286,6 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
                 {pitch.perMonth ? <>Just <b>{formatPrice(pitch.perMonth, p.currency)}</b> a month</> : planNote(p, pitch)}
                 {pitch.perDay ? <> · less than {pitch.perDay} EGP a day</> : null}
               </p>
-              {pitch.saleEndsAt ? <SaleCountdown endsAt={pitch.saleEndsAt} dark={pitch.featured} /> : null}
               <Link href={`/checkout/${p.code}`} className={`btn ${pitch.featured ? "btn-blue" : "btn-ink"}`}>{pitch.cta} <Arrow s={16} /></Link>
               <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>
