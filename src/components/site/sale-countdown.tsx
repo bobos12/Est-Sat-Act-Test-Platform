@@ -28,13 +28,26 @@ export function SaleCountdown({ endsAt, dark }: { endsAt: string; dark?: boolean
     ["sec", left === null ? null : left % 60],
   ];
   return (
-    <div className="mt-4">
-      <p className={cn("text-xs font-semibold", dark ? "text-[#ffb3bc]" : "text-[#e8233a]")}>Offer ends {date}</p>
-      <div className="mt-2 grid max-w-[260px] grid-cols-4 gap-1.5" aria-hidden="true">
+    <div
+      className={cn(
+        "mt-5 overflow-hidden rounded-2xl ring-1 ring-inset",
+        dark ? "bg-gradient-to-b from-white/[0.09] to-white/[0.03] ring-white/15" : "bg-gradient-to-b from-white to-[#f5f7fc] ring-[#0a0f1c]/10",
+      )}
+    >
+      <p className={cn("flex items-center justify-between gap-3 px-4 pt-3 text-xs", dark ? "text-white/60" : "text-[#5b6478]")}>
+        <span className={cn("flex items-center gap-2 font-semibold", dark ? "text-white" : "text-[#0a0f1c]")}>
+          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#ff4d5e] shadow-[0_0_0_3px_rgba(255,77,94,.2)] motion-safe:animate-pulse" />
+          Offer ends
+        </span>
+        <span className="tabular-nums">{date}</span>
+      </p>
+      <div className={cn("grid grid-cols-4 divide-x pb-3 pt-2.5", dark ? "divide-white/10" : "divide-[#0a0f1c]/[0.08]")} aria-hidden="true">
         {parts.map(([label, n]) => (
-          <div key={label} className={cn("rounded-xl py-2 text-center", dark ? "bg-white/10" : "bg-[#fdecee]")}>
-            <div className={cn("text-lg font-bold leading-none tabular-nums", dark ? "text-white" : "text-[#e8233a]")}>{n === null ? "--" : String(n).padStart(2, "0")}</div>
-            <div className="mt-1 text-[0.625rem] uppercase tracking-wide opacity-70">{label}</div>
+          <div key={label} className="text-center">
+            <div className={cn("text-[1.625rem] font-semibold leading-none tracking-tight tabular-nums", dark ? "text-white" : "text-[#0a0f1c]")}>
+              {n === null ? "--" : String(n).padStart(2, "0")}
+            </div>
+            <div className={cn("mt-1.5 text-[0.6875rem]", dark ? "text-white/55" : "text-[#5b6478]")}>{label}</div>
           </div>
         ))}
       </div>
