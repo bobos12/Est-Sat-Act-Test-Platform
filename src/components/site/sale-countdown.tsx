@@ -1,7 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { cn } from "@/lib/utils";
+import { Fragment, useSyncExternalStore } from "react";
 
 function subscribe(tick: () => void) {
   const t = setInterval(tick, 1000);
@@ -9,47 +8,49 @@ function subscribe(tick: () => void) {
 }
 const second = () => Math.floor(Date.now() / 1000);
 
+const two = (n: number) => String(n).padStart(2, "0");
+
 /**
- * The one offer panel beside the pricing heading: the saving, the plans it covers and a live
- * timer. The clock is only read in the browser (pages are prerendered), so the server sends
- * the end date and the timer fills in on load. Gone once the sale ends.
+ * Small flash-sale strip beside the pricing heading: the saving and one live timer. The clock
+ * is only read in the browser (pages are prerendered), so the server sends the end date and
+ * the timer fills in on load. Gone once the sale ends.
  */
-export function SaleOffer({ endsAt, save, plans, className }: { endsAt: string; save: number; plans: string[]; className?: string }) {
+export function SaleOffer({ endsAt, save, plans }: { endsAt: string; save: number; plans: string[] }) {
   const now = useSyncExternalStore<number | null>(subscribe, second, () => null);
   const end = Math.floor(Date.parse(endsAt) / 1000);
   if (now !== null && now >= end) return null;
   const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(end * 1000);
   const left = now === null ? null : end - now;
-  const parts: [string, number | null][] = [
-    ["days", left === null ? null : Math.floor(left / 86400)],
-    ["hrs", left === null ? null : Math.floor((left % 86400) / 3600)],
-    ["min", left === null ? null : Math.floor((left % 3600) / 60)],
-    ["sec", left === null ? null : left % 60],
-  ];
+  const clock =
+    left === null
+      ? ["--", "--", "--", "--"]
+      : [`${Math.floor(left / 86400)}d`, two(Math.floor((left % 86400) / 3600)), two(Math.floor((left % 3600) / 60)), two(left % 60)];
   return (
-    <div
-      className={cn(
-        "relative w-full overflow-hidden rounded-3xl bg-[#0a1533] p-5 text-left text-white shadow-[0_24px_50px_-24px_rgba(21,89,237,.6)] ring-1 ring-inset ring-white/10 sm:max-w-[440px] sm:p-6",
-        className,
-      )}
-    >
-      <div aria-hidden className="pointer-events-none absolute -right-16 -top-20 h-52 w-52 rounded-full bg-[#1559ed]/50 blur-3xl" />
-      <div className="relative flex items-start justify-between gap-4">
+    <div className="flex w-full max-w-[400px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#e8233a] to-[#ff6a1a] py-2.5 pl-3.5 pr-2.5 text-left text-white shadow-[0_14px_28px_-14px_rgba(232,35,58,.8)]">
+      <div className="flex items-center gap-2.5">
+        <span aria-hidden className="text-2xl leading-none">
+          🔥
+        </span>
         <div>
-          <div className="text-2xl font-bold leading-tight tracking-tight">Save up to {save}%</div>
-          <div className="mt-1 text-sm text-white/70">on {plans.join(" and ")}</div>
+          <div className="whitespace-nowrap text-[0.9375rem] font-extrabold leading-tight">Hot offer</div>
+          <div className="whitespace-nowrap text-[0.8125rem] font-medium leading-tight text-white/90">Up to {save}% off</div>
         </div>
-        <div className="shrink-0 rounded-full bg-gradient-to-br from-[#ff7a18] to-[#e8233a] px-3 py-1.5 text-xs font-bold">🔥 Limited offer</div>
       </div>
-      <div className="relative mt-5 grid grid-cols-4 divide-x divide-white/10 rounded-2xl bg-white/[0.07] py-3 ring-1 ring-inset ring-white/10" aria-hidden="true">
-        {parts.map(([label, n]) => (
-          <div key={label} className="text-center">
-            <div className="text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums">{n === null ? "--" : String(n).padStart(2, "0")}</div>
-            <div className="mt-1.5 text-[0.6875rem] text-white/60">{label}</div>
-          </div>
+      <div className="flex items-center gap-1" aria-hidden="true">
+        <svg viewBox="0 0 24 24" className="mr-0.5 h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="13" r="8" />
+          <path d="M12 9v4l2.5 2M9.5 2h5" />
+        </svg>
+        {clock.map((v, i) => (
+          <Fragment key={i}>
+            {i > 1 ? <span className="text-sm font-bold">:</span> : null}
+            <span className="min-w-[2.125rem] rounded-lg bg-white px-1 py-1.5 text-center text-[0.9375rem] font-extrabold leading-none tabular-nums text-[#d3182f]">{v}</span>
+          </Fragment>
         ))}
       </div>
-      <div className="relative mt-3 text-xs text-white/70">Offer ends {date}. Regular prices apply after that.</div>
+      <span className="sr-only">
+        On {plans.join(" and ")}. Offer ends {date}, Cairo time.
+      </span>
     </div>
   );
 }
