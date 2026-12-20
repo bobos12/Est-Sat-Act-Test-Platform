@@ -13,7 +13,7 @@ import { PlanTabs } from "./PlanTabs";
 import { Arrow } from "./Icons";
 import { FREE_START_HREF, TRACKS, TRACK_OF, type ShelfExam } from "@/lib/exam-catalog";
 import { formatPrice, type Plan } from "@/lib/catalog";
-import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, planNote, planPitch } from "@/lib/marketing";
+import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
 import { SaleCountdown } from "@/components/site/sale-countdown";
 import { brand } from "@/lib/brand";
 import { absoluteUrl, faqPage, JsonLd, ORG_ID, SITE_ID } from "@/lib/seo";
@@ -29,7 +29,8 @@ const css = (vars: Record<string, string>) => vars as React.CSSProperties;
  */
 export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }) {
   const live = exams.filter((e) => e.access !== "soon");
-  const monthly = plans.find((p) => p.period === "months" && p.interval_months === 1)?.price_cents;
+  const monthly = monthlyPrice(plans);
+  const note = pricingNote(plans);
   const questionCount = live.reduce((n, e) => n + e.questions, 0);
   const roundedQuestions = questionCount >= 100 ? `${Math.floor(questionCount / 100) * 100}+` : String(questionCount);
   const liveIn = (t: string) => live.filter((e) => TRACK_OF[e.subject] === t).length;
@@ -241,7 +242,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="sec" id="pricing">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="blue" rotate={5} className="note-head" doodle="heart">The Season Pass lasts until exam day!</StickyNote>
+      {note ? <StickyNote color="blue" rotate={5} className="note-head" doodle="heart">{note}</StickyNote> : null}
       <div>
         <div className="eyebrow">Membership</div>
         <h2 className="h">Simple, <span className="serif">honest</span> pricing.</h2>
@@ -268,19 +269,21 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
               {pitch.featured ? <span className="ribbon">★ Recommended</span> : null}
               <div className="top">
                 <h3 className="h">{p.name}</h3>
-                {pitch.save > 0 ? <span className={`save${pitch.regular ? " hot" : ""}`}>{pitch.regular ? `−${pitch.save}%` : `SAVE ${pitch.save}%`}</span> : null}
+                {pitch.save > 0 ? <span className={`save${pitch.regular ? " hot" : ""}`}>{pitch.regular ? `🔥 −${pitch.save}%` : `SAVE ${pitch.save}%`}</span> : null}
               </div>
               <p className="hook">{pitch.hook}</p>
+              {pitch.saleEndsAt ? <span className="deal-tag">Limited-time offer</span> : null}
               <div className={`price${pitch.regular ? " deal" : ""}`}>
                 {pitch.regular ? <i className="was"><s>{formatPrice(pitch.regular, p.currency)}</s></i> : null}
                 <b>{formatPrice(pitch.price, p.currency)}</b>
                 <span>/ {pitch.period}</span>
+                {pitch.saved ? <em className="saved">You save {formatPrice(pitch.saved, p.currency)}</em> : null}
               </div>
-              {pitch.saleEndsAt ? <SaleCountdown endsAt={pitch.saleEndsAt} className="per" /> : null}
               <p className="per">
-                {planNote(p, pitch)}
+                {pitch.perMonth ? <>Just <b>{formatPrice(pitch.perMonth, p.currency)}</b> a month</> : planNote(p, pitch)}
                 {pitch.perDay ? <> · less than {pitch.perDay} EGP a day</> : null}
               </p>
+              {pitch.saleEndsAt ? <SaleCountdown endsAt={pitch.saleEndsAt} dark={pitch.featured} /> : null}
               <Link href={`/checkout/${p.code}`} className={`btn ${pitch.featured ? "btn-blue" : "btn-ink"}`}>{pitch.cta} <Arrow s={16} /></Link>
               <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
             </div>

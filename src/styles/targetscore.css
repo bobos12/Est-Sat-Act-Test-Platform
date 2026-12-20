@@ -637,7 +637,7 @@ html{scroll-behavior:smooth}
 .plan-tab[aria-selected="true"] span{color:var(--blue)}
 .plan-tab[aria-selected="true"] em{background:var(--blue)}
 
-.note-head{right:2%;top:-92px;width:156px;font-size:21px;padding:20px 12px 8px}
+.note-head{right:2%;top:-150px;width:156px;font-size:21px;padding:20px 12px 8px}
 
 .unlock-wrap{margin-top:22px}
 @media (max-width:420px){.pill-x{display:none}}
