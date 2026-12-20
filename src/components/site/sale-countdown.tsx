@@ -1,33 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
+import { cn } from "@/lib/utils";
 
-function left(ms: number) {
-  const m = Math.max(0, Math.floor(ms / 60_000));
-  const d = Math.floor(m / 1440);
-  const h = Math.floor((m % 1440) / 60);
-  const mm = m % 60;
-  return d ? `${d}d ${h}h ${mm}m` : h ? `${h}h ${mm}m` : `${mm}m`;
+function subscribe(tick: () => void) {
+  const t = setInterval(tick, 1000);
+  return () => clearInterval(t);
 }
+const second = () => Math.floor(Date.now() / 1000);
 
-/** Live "Offer ends in …" for a real sale. Shows the end date too, so the deadline is never vague. */
-export function SaleCountdown({ endsAt, className }: { endsAt: string; className?: string }) {
-  const end = Date.parse(endsAt);
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
-  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(end);
+/**
+ * Countdown to the end of a real sale. The clock is only read in the browser (pages are
+ * prerendered), so the server sends the end date and the timer fills in on load.
+ */
+export function SaleCountdown({ endsAt, dark }: { endsAt: string; dark?: boolean }) {
+  const now = useSyncExternalStore<number | null>(subscribe, second, () => null);
+  const end = Math.floor(Date.parse(endsAt) / 1000);
+  const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Cairo" }).format(end * 1000);
+  if (now !== null && now >= end) {
+    return <p className="mt-3 text-sm opacity-75">This offer has ended. The regular price applies.</p>;
+  }
+  const left = now === null ? null : end - now;
+  const parts: [string, number | null][] = [
+    ["days", left === null ? null : Math.floor(left / 86400)],
+    ["hrs", left === null ? null : Math.floor((left % 86400) / 3600)],
+    ["min", left === null ? null : Math.floor((left % 3600) / 60)],
+    ["sec", left === null ? null : left % 60],
+  ];
   return (
-    <p className={className} suppressHydrationWarning>
-      {end > now ? (
-        <>
-          Offer ends in <b className="tabular">{left(end - now)}</b> · {date}
-        </>
-      ) : (
-        "This offer has ended. The regular price applies."
-      )}
-    </p>
+    <div className="mt-4">
+      <p className={cn("text-xs font-semibold", dark ? "text-[#ffb3bc]" : "text-[#e8233a]")}>Offer ends {date}</p>
+      <div className="mt-2 grid max-w-[260px] grid-cols-4 gap-1.5" aria-hidden="true">
+        {parts.map(([label, n]) => (
+          <div key={label} className={cn("rounded-xl py-2 text-center", dark ? "bg-white/10" : "bg-[#fdecee]")}>
+            <div className={cn("text-lg font-bold leading-none tabular-nums", dark ? "text-white" : "text-[#e8233a]")}>{n === null ? "--" : String(n).padStart(2, "0")}</div>
+            <div className="mt-1 text-[0.625rem] uppercase tracking-wide opacity-70">{label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }

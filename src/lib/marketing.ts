@@ -4,6 +4,28 @@ import { periodText } from "@/lib/pricing";
 
 /** Marketing extras that sit beside the plans and content in the database. */
 
+/** Button and one-line hook per plan code; other plans use their name and description. */
+const PLAN_COPY: Record<string, { cta: string; hook: string }> = {
+  monthly: { cta: "Start monthly", hook: "Try everything for a month" },
+  quarterly: { cta: "Get 3 months", hook: "Covers a full exam season" },
+  season: { cta: "Get the Season Pass", hook: "Everything until your exam day" },
+  yearly: { cta: "Get the full year", hook: "For students aiming for a top score" },
+};
+
+/** What the one-month plan costs today (sale included), so savings on longer plans are real. */
+export function monthlyPrice(plans: Plan[]) {
+  const m = plans.find((p) => p.period === "months" && p.interval_months === 1);
+  return m?.on_sale ? m.sale_price_cents! : m?.price_cents;
+}
+
+/** The sticky note beside the pricing heading, only about a plan that is on sale to buy. */
+export function pricingNote(plans: Plan[]) {
+  const top = plans.find((p) => p.is_featured);
+  if (top?.period === "sitting") return "The Season Pass lasts until exam day!";
+  if (top?.period === "months" && top.interval_months === 3) return "3 months is the sweet spot!";
+  return null;
+}
+
 /**
  * What a pricing card shows for a plan. Nothing is crossed out unless the plan has a real
  * sale running (sale price + end time, set on /admin/billing). Savings against the monthly
@@ -20,13 +42,14 @@ export function planPitch(plan: Plan, monthlyCents: number | undefined) {
   return {
     price,
     regular: onSale ? plan.price_cents : null,
+    saved: onSale ? plan.price_cents - price : 0,
     saleEndsAt: onSale ? plan.sale_ends_at : null,
     save: saleSave || Math.max(0, saveVsMonthly),
     perMonth,
     perDay,
     period: periodText(plan, plan.sitting),
-    cta: `Get ${plan.name}`,
-    hook: plan.description,
+    cta: PLAN_COPY[plan.code]?.cta ?? `Get ${plan.name}`,
+    hook: PLAN_COPY[plan.code]?.hook ?? plan.description,
     featured: plan.is_featured,
   };
 }

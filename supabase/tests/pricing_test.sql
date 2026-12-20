@@ -31,14 +31,17 @@ create or replace function pg_temp.end_of(d date) returns timestamptz language s
 $$;
 
 -- ---------------- Seeded plans ----------------
-select 'plans: week pass is 7 days' as check, period = 'days' and period_days = 7 and is_active and price_cents = 17500 as pass
+select 'plans: week pass is 7 days, withdrawn' as check, period = 'days' and period_days = 7 and not is_active and price_cents = 17500 as pass
   from plans where code = 'week';
-select 'plans: season pass is featured, until sitting' as check, period = 'sitting' and is_featured and is_active and price_cents = 100000 as pass
+select 'plans: season pass waits, until sitting' as check, period = 'sitting' and not is_active and price_cents = 100000 as pass
   from plans where code = 'season';
-select 'plans: 3 months hidden, kept' as check, not is_active as pass from plans where code = 'quarterly';
-select 'plans: order week, monthly, season, yearly' as check,
-       string_agg(code, ',' order by sort_order) = 'week,monthly,season,yearly' as pass
+select 'plans: 3 months on sale and highlighted' as check, is_active and is_featured as pass from plans where code = 'quarterly';
+select 'plans: order monthly, 3 months, yearly' as check,
+       string_agg(code, ',' order by sort_order) = 'monthly,quarterly,yearly' as pass
   from plans where is_active;
+
+-- The rest covers every plan type, so open the passes and hide the 3 months.
+update plans set is_active = code <> 'quarterly';
 
 -- ---------------- Lengths ----------------
 select 'length: days' as check,
