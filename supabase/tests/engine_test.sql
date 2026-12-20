@@ -67,6 +67,8 @@ update questions set status = 'draft' where id = '10000000-0000-0000-0000-000000
 select pg_temp.expect_error($$update exams set status='published' where slug='algebra-1'$$, 'not approved');
 update questions set status = 'approved' where id = '10000000-0000-0000-0000-000000000001';
 update exams set status = 'published';
+-- Paywall switches are covered in access_test.sql; open every feature here.
+update app_settings set value = '{"review":"free","explanations":"free","topics":"free","retake":"free","bank":"free"}' where key = 'access_features';
 select 'published' as check, count(*) = 2 as pass from exams where status = 'published' and published_at is not null;
 
 -- ---------------- Student permissions ----------------
@@ -120,8 +122,8 @@ select 'submit idempotent' as check, submit_attempt(:'attempt_id') ->> 'status' 
 select 'save after submit is refused' as check, (save_answer(:'attempt_id', eqid, null) ->> 'closed')::boolean as pass from ids where position = 1;
 select 'review shows correct answers' as check,
        jsonb_array_length(get_attempt_review(:'attempt_id') -> 'questions') = 3 as pass;
-select 'topic breakdown' as check, result_summary -> 'by_topic' -> 0 ->> 'topic' = 'Foundational Algebra' as pass
-  from exam_attempts where id = :'attempt_id';
+select 'topic breakdown' as check,
+       get_attempt_review(:'attempt_id') -> 'attempt' -> 'result_summary' -> 'by_topic' -> 0 ->> 'topic' = 'Foundational Algebra' as pass;
 
 -- another student cannot see or touch this attempt
 reset role;
@@ -190,7 +192,7 @@ select pg_temp.expect_error($$select apply_payment_success('00000000-0000-0000-0
 -- ---------------- Payments (service role) ----------------
 reset role;
 insert into plans (id, code, name, price_cents, currency, interval_months, is_active)
-values ('40000000-0000-0000-0000-000000000001', 'monthly', 'Monthly', 30000, 'EGP', 1, true);
+values ('40000000-0000-0000-0000-000000000001', 'test-monthly', 'Monthly', 30000, 'EGP', 1, true);
 insert into payments (id, user_id, plan_id, provider, merchant_reference, amount_cents, currency)
 values ('50000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000c', '40000000-0000-0000-0000-000000000001', 'paymob', 'NM-1', 30000, 'EGP'),
        ('50000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000000c', '40000000-0000-0000-0000-000000000001', 'paymob', 'NM-2', 30000, 'EGP'),

@@ -22,6 +22,7 @@ export async function startExam(formData: FormData) {
   if (error) {
     redirectIfRevoked(error, `/exams/${slug}`);
     if (error.message.includes("SUBSCRIPTION_REQUIRED")) redirect(`/pricing?exam=${encodeURIComponent(slug)}`);
+    if (error.message.includes("RETAKE_LOCKED")) redirect(`/pricing?from=retake&exam=${encodeURIComponent(slug)}`);
     if (error.message.includes("EXAM_UNAVAILABLE")) redirect("/exams");
     if (error.message.includes("DAILY_LIMIT")) redirect(`/exams/${encodeURIComponent(slug)}?limit=daily`);
     throw new Error("We couldn't start this exam. Please try again.");

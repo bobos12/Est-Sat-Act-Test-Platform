@@ -7,6 +7,9 @@ import { CountUp } from "@/components/dashboard/count-up";
 import { ExamSwitcher, type SwitcherTrack, type Tone } from "@/components/dashboard/exam-switcher";
 import { QuickStart } from "@/components/dashboard/quick-start";
 import { TimeLeft } from "@/components/dashboard/time-left";
+import { LockIcon } from "@/components/site/locked";
+import { getFeatureAccess, upgradeHref } from "@/lib/access";
+import { trackPaywall } from "@/lib/paywall";
 import { getAnnouncements } from "@/lib/announcements";
 import { requireViewer } from "@/lib/auth/session";
 import { formatPrice, getActivePlans, getPublishedExams, getSubjects, type CatalogExam, type Subject } from "@/lib/catalog";
@@ -68,7 +71,6 @@ type AttemptRow = {
   percent: number | null;
   correct_count: number | null;
   question_count: number | null;
-  result_summary: { by_topic?: { topic: string; correct: number; total: number }[] } | null;
   exams: Embedded<{ title: string; slug: string; score_scale: [number, number][] | null; subjects: Embedded<{ name: string }> }>;
 };
 
@@ -91,10 +93,10 @@ type Mine = {
 async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard">["searchParams"] }) {
   const viewer = await requireViewer("/dashboard");
   const supabase = await createClient();
-  const [{ data }, { data: subs }, allExams, subjects, plans, announcements, sp] = await Promise.all([
+  const [{ data }, { data: subs }, allExams, subjects, plans, announcements, sp, access, { data: mastery, error: masteryError }] = await Promise.all([
     supabase
       .from("exam_attempts")
-      .select("id, exam_id, status, started_at, submitted_at, deadline_at, percent, correct_count, question_count, result_summary, exams(title, slug, score_scale, subjects(name))")
+      .select("id, exam_id, status, started_at, submitted_at, deadline_at, percent, correct_count, question_count, exams(title, slug, score_scale, subjects(name))")
       .order("started_at", { ascending: false })
       .limit(300),
     supabase.from("subscriptions").select("id, current_period_end").eq("status", "active").order("current_period_end", { ascending: false }).limit(1),
@@ -103,6 +105,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
     getActivePlans(),
     getAnnouncements(),
     searchParams,
+    getFeatureAccess(),
+    supabase.rpc("my_topic_mastery"),
   ]);
   const hiddenSubjects = new Set(subjects.filter((x) => HIDDEN_SUBJECTS.includes(x.code)).map((x) => x.id));
   const exams = allExams.filter((e) => !hiddenSubjects.has(e.subject_id));
@@ -170,7 +174,8 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const nextNew = trackExams.find((e) => canTake(e) && !isDone(e) && !mine.get(e.id)?.openId) ?? exams.find((e) => canTake(e) && !isDone(e) && !mine.get(e.id)?.openId);
   const lowest = [...trackExams].filter((e) => isDone(e) && canTake(e)).sort((a, b) => (mine.get(a.id)!.best ?? 0) - (mine.get(b.id)!.best ?? 0))[0];
   const lockedExams = exams.filter((e) => !canTake(e));
-  const monthly = plans.length ? plans.reduce((m, p) => (p.price_cents / p.interval_months < m.price_cents / m.interval_months ? p : m)) : null;
+  const byMonth = plans.filter((p) => p.period === "months");
+  const monthly = byMonth.length ? byMonth.reduce((m, p) => (p.price_cents / p.interval_months < m.price_cents / m.interval_months ? p : m)) : null;
   const fromPrice = monthly ? `${formatPrice(Math.round(monthly.price_cents / monthly.interval_months), monthly.currency)}/month` : null;
 
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: TZ }).format(now));
@@ -178,14 +183,13 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
   const firstName = viewer.fullName.split(" ")[0] || viewer.email.split("@")[0].split(/[._-]/)[0].replace(/^\w/, (c) => c.toUpperCase()) || "there";
   const activeSub = subs?.[0];
 
-  // Topic mastery and trend, across every finished attempt.
-  const topicMap = new Map<string, { correct: number; total: number }>();
-  for (const a of done)
-    for (const t of (a.result_summary?.by_topic ?? []).filter((x) => x.topic && !/^uncategori[sz]ed$/i.test(x.topic))) {
-      const cur = topicMap.get(t.topic) ?? { correct: 0, total: 0 };
-      topicMap.set(t.topic, { correct: cur.correct + t.correct, total: cur.total + t.total });
-    }
-  const topics = [...topicMap.entries()].map(([topic, v]) => ({ topic, ...v, pct: v.total ? Math.round((100 * v.correct) / v.total) : 0 })).sort((x, y) => x.pct - y.pct);
+  // Topic mastery across every finished attempt (null: the topic breakdown is a Premium feature), and the trend.
+  const topicsLocked = mastery == null && !masteryError;
+  if (topicsLocked) await trackPaywall("paywall_view", "dashboard");
+  const topics = ((mastery ?? []) as { topic: string; correct: number; total: number }[])
+    .filter((t) => t.topic && !/^uncategori[sz]ed$/i.test(t.topic))
+    .map((t) => ({ ...t, pct: t.total ? Math.round((100 * t.correct) / t.total) : 0 }))
+    .sort((x, y) => x.pct - y.pct);
   const trend = done.slice(0, 10).reverse().map((a) => ({ s: a.score!, d: dateFmt.format(new Date(a.started_at)) }));
 
   // Every track and subject tab, pre-rendered so the switcher flips instantly.
@@ -222,7 +226,7 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
                 ) : null}
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {g.exams.map((e) => (
-                    <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} now={now} />
+                    <ExamCard key={e.id} exam={e} me={mine.get(e.id)} locked={!canTake(e)} canRetake={access.retake} now={now} />
                   ))}
                 </ul>
               </div>
@@ -273,11 +277,12 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           <UpNext
             open={open[0]}
             next={nextNew}
-            retake={lowest}
+            retake={access.retake ? lowest : undefined}
             mine={mine}
             now={now}
             subjectName={(e) => subjectById.get(e.subject_id)?.name ?? ""}
             allFreeDone={!premium && lockedExams.length > 0}
+            explanations={access.explanations}
             fromPrice={fromPrice}
           />
           <dl className="grid grid-cols-2 gap-2.5">
@@ -391,7 +396,17 @@ async function Dashboard({ searchParams }: { searchParams: PageProps<"/dashboard
           <div className="dash-rise rounded-[24px] bg-white p-5 ring-1 ring-line sm:p-6" style={css({ "--d": ".28s" })}>
             <h2 className="text-lg font-semibold text-ink-950">Topics to work on</h2>
             <p className="text-sm text-ink-500">Weakest first, across every exam you&apos;ve finished</p>
-            {topics.length ? (
+            {topicsLocked ? (
+              <div className="mt-4 rounded-2xl bg-mark-50 p-4">
+                <p className="flex items-center gap-2 font-semibold text-ink-950">
+                  <LockIcon className="h-4 w-4 text-mark-600" /> Your weak topics, ranked
+                </p>
+                <p className="mt-1 text-sm text-ink-600">Premium shows your score on every topic, so you know what to practise next.</p>
+                <Link href={upgradeHref("topics")} className="mt-3 inline-flex h-10 items-center rounded-xl bg-mark-500 px-4 text-sm font-semibold text-white hover:bg-mark-600">
+                  See plans →
+                </Link>
+              </div>
+            ) : topics.length ? (
               <>
                 <ul className="mt-4 space-y-3.5">
                   {topics.slice(0, 6).map((t, i) => (
@@ -500,6 +515,7 @@ function UpNext({
   subjectName,
   allFreeDone,
   fromPrice,
+  explanations,
 }: {
   open?: OpenAttempt;
   next?: CatalogExam;
@@ -509,6 +525,7 @@ function UpNext({
   subjectName: (e: CatalogExam) => string;
   allFreeDone: boolean;
   fromPrice: string | null;
+  explanations: boolean;
 }) {
   const primary = "dash-glow inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-mark-500 px-6 font-semibold text-white transition hover:bg-mark-600";
   const secondary = "inline-flex h-12 items-center justify-center rounded-xl px-4 font-semibold text-ink-300 transition hover:text-white";
@@ -567,7 +584,7 @@ function UpNext({
         {isRetake && best != null ? ` · your best: ${best}` : ""}
       </p>
       {firstEver ? (
-        <p className="mt-3 max-w-md text-sm text-ink-400">The timer starts as soon as you press Start. Take it like the real test. When you finish, you&apos;ll get your score out of 800 and an explanation for every question.</p>
+        <p className="mt-3 max-w-md text-sm text-ink-400">The timer starts as soon as you press Start. Take it like the real test. When you finish, you&apos;ll get your score out of 800{explanations ? " and an explanation for every question" : " and how many you got right"}.</p>
       ) : null}
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={primary}>
@@ -581,7 +598,7 @@ function UpNext({
   );
 }
 
-function ExamCard({ exam, me, locked, now }: { exam: CatalogExam; me?: Mine; locked: boolean; now: number }) {
+function ExamCard({ exam, me, locked, canRetake, now }: { exam: CatalogExam; me?: Mine; locked: boolean; canRetake: boolean; now: number }) {
   const state = me?.openId ? "open" : locked ? "locked" : me?.tries ? "done" : "new";
   const btn = "inline-flex h-10 flex-1 items-center justify-center rounded-xl px-3 text-sm font-semibold transition";
   const badge = {
@@ -647,9 +664,15 @@ function ExamCard({ exam, me, locked, now }: { exam: CatalogExam; me?: Mine; loc
             <Link href={`/results/${me!.lastId}`} className={cn(btn, "bg-paper text-ink-800 hover:bg-paper-3")}>
               Review
             </Link>
-            <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(btn, "w-full bg-white text-ink-800 ring-1 ring-inset ring-line-strong hover:bg-paper-2")}>
-              Retake
-            </QuickStart>
+            {canRetake ? (
+              <QuickStart examId={exam.id} slug={exam.slug} title={exam.title} className={cn(btn, "w-full bg-white text-ink-800 ring-1 ring-inset ring-line-strong hover:bg-paper-2")}>
+                Retake
+              </QuickStart>
+            ) : (
+              <Link href={upgradeHref("retake", exam.slug)} className={cn(btn, "gap-1.5 bg-white text-ink-800 ring-1 ring-inset ring-line-strong hover:bg-paper-2")}>
+                <LockIcon className="h-3.5 w-3.5" /> Retake
+              </Link>
+            )}
           </>
         ) : state === "open" ? (
           <Link href={`/exam/${me!.openId}`} className={cn(btn, "bg-mark-500 text-white hover:bg-mark-600")}>

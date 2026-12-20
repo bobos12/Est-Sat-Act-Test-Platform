@@ -4,13 +4,14 @@ import { z } from "zod";
 import { getViewer } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 
-export type Quote = { subtotal_cents: number; discount_cents: number; total_cents: number; currency: string; code: string | null };
+export type Quote = { subtotal_cents: number; discount_cents: number; total_cents: number; currency: string; code: string | null; access_until: string };
 
 const CODE_ERRORS: Record<string, string> = {
   CODE_INVALID: "That code isn't valid.",
   CODE_EXPIRED: "That code has expired.",
   CODE_USED_UP: "That code has reached its usage limit.",
   PLAN_NOT_FOUND: "This plan is no longer available.",
+  NO_SITTING: "The next exam sitting hasn't been announced yet. Please pick another plan.",
 };
 
 /** Price for a plan, optionally with a discount code. The server is the only place the total is computed. */

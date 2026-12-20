@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { isSupabaseConfigured } from "@/lib/env";
+import { saleActive, seasonSitting, type PlanPeriod, type Sitting } from "@/lib/pricing";
 
 /**
  * Public catalog reads: subjects, topics, published exams and active plans.
@@ -51,6 +52,16 @@ export type Plan = {
   currency: string;
   interval_months: number;
   features: string[];
+  period: PlanPeriod;
+  period_days: number | null;
+  sitting_track: string | null;
+  is_featured: boolean;
+  sale_price_cents: number | null;
+  sale_ends_at: string | null;
+  /** Season Pass only: the sitting it would run until if bought today. */
+  sitting: Sitting | null;
+  /** A real sale is running (decided when the plans were loaded; checkout re-checks). */
+  on_sale: boolean;
 };
 
 function anonClient() {
@@ -117,13 +128,37 @@ export async function getActivePlans(): Promise<Plan[]> {
   cacheLife("minutes");
   cacheTag(CATALOG_TAG);
   if (!isSupabaseConfigured()) return [];
-  const { data, error } = await anonClient()
-    .from("plans")
-    .select("id, code, name, description, price_cents, currency, interval_months, features")
-    .eq("is_active", true)
-    .order("sort_order");
+  const [first, { data: sittings }] = await Promise.all([
+    anonClient()
+      .from("plans")
+      .select("id, code, name, description, price_cents, currency, interval_months, features, period, period_days, sitting_track, is_featured, sale_price_cents, sale_ends_at")
+      .eq("is_active", true)
+      .order("sort_order"),
+    anonClient().from("exam_sittings").select("name, track, sits_on").gte("sits_on", new Date().toISOString().slice(0, 10)),
+  ]);
+  let { data, error } = first;
+  if (error?.code === "42703") {
+    // Database not migrated yet (20261214000005_pricing.sql): every plan is a plain monthly-length plan.
+    const legacy = await anonClient()
+      .from("plans")
+      .select("id, code, name, description, price_cents, currency, interval_months, features")
+      .eq("is_active", true)
+      .order("sort_order");
+    error = legacy.error;
+    data = (legacy.data ?? []).map((p) => ({ ...p, period: "months", period_days: null, sitting_track: null, is_featured: false, sale_price_cents: null, sale_ends_at: null }));
+  }
   if (error) throw new Error(`Could not load plans: ${error.message}`);
-  return (data ?? []).map((p) => ({ ...p, features: Array.isArray(p.features) ? (p.features as string[]) : [] }));
+  const now = new Date();
+  return (data ?? [])
+    .map((p) => ({
+      ...p,
+      period: p.period as PlanPeriod,
+      features: Array.isArray(p.features) ? (p.features as string[]) : [],
+      sitting: p.period === "sitting" ? seasonSitting((sittings ?? []) as Sitting[], now, p.sitting_track) : null,
+      on_sale: saleActive(p, now.getTime()),
+    }))
+    // A Season Pass with no sitting far enough ahead can't be bought (quote_plan says NO_SITTING).
+    .filter((p) => p.period !== "sitting" || p.sitting);
 }
 
 export function formatPrice(cents: number, currency: string) {

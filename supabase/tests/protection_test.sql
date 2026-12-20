@@ -52,6 +52,8 @@ select ('20000000-0000-0000-0000-00000000000' || n)::uuid, ('30000000-0000-0000-
        row_number() over (partition by n order by q.id)
   from generate_series(1,3) n, questions q;
 update exams set status = 'published';
+-- Paywall switches are covered in access_test.sql; open every feature here.
+update app_settings set value = '{"review":"free","explanations":"free","topics":"free","retake":"free","bank":"free"}' where key = 'access_features';
 update app_settings set value = '{"max_new_attempts_per_day": 2, "max_practice_questions_per_day": 3, "flag_score": 60}'
  where key = 'content_protection';
 
