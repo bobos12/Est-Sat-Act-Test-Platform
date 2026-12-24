@@ -98,7 +98,7 @@ export function AnnouncementBell({ items }: { items: Announcement[] }) {
         onClick={toggle}
         aria-expanded={open}
         aria-label={unread.length ? `Announcements, ${unread.length} new` : "Announcements"}
-        className="relative flex h-9 w-9 items-center justify-center rounded-xl text-ink-700 ring-1 ring-inset ring-line-strong transition hover:bg-paper-2"
+        className="relative flex h-9 w-9 items-center justify-center rounded-xl text-ink-700 max-sm:h-10 max-sm:w-10 ring-1 ring-inset ring-line-strong transition hover:bg-paper-2"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0" />

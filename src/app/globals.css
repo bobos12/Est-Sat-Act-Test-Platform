@@ -272,3 +272,13 @@ body.ts-protected img { -webkit-user-drag: none; }
 .casio-lcd .casio-caret { width: 2px; }
 .casio-lcd .casio-rad { margin-right: -0.18em; position: relative; top: 0.04em; }
 .casio-lcd .casio-under { padding-left: 0.12em; margin-top: 0.08em; }
+
+/* ---------- Phones (site pages; the exam room is left alone) ---------- */
+@media (max-width: 639px) {
+  /* <ShowMoreList>: first 4 items until "Show all" */
+  .clip-list[data-collapsed="true"] > li:nth-child(n + 5) { display: none; }
+}
+/* iOS zooms into any field under 16px; keep forms at 16px on touch screens outside exams and practice */
+@media (max-width: 767px) and (pointer: coarse) {
+  body:not(.ts-protected) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), select, textarea) { font-size: 16px; }
+}

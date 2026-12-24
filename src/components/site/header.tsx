@@ -6,6 +6,7 @@ import { getViewer } from "@/lib/auth/session";
 import { signOut } from "@/app/(auth)/actions";
 import { AnnouncementBell } from "@/components/announcements/announcements";
 import { getAnnouncements } from "@/lib/announcements";
+import { MobileMenu } from "@/components/site/mobile-menu";
 
 const nav = [
   { href: "/est", label: "EST" },
@@ -24,7 +25,7 @@ const studentNav = [
   { href: "/pricing", label: "Pricing" },
 ];
 
-const menuItem = "block rounded-xl px-3.5 py-3 text-[0.9375rem] font-medium text-ink-800 hover:bg-paper-2";
+const menuItem = "flex min-h-12 items-center rounded-xl px-4 text-base font-medium text-ink-800 hover:bg-paper-2 active:bg-paper-2";
 
 export function SiteHeader() {
   return (
@@ -42,16 +43,19 @@ export function SiteHeader() {
           <Suspense fallback={<div className="h-9 w-28" />}>
             <AccountActions />
           </Suspense>
-          <details className="group relative lg:hidden">
+          <MobileMenu className="group lg:hidden">
             <summary
               aria-label="Open menu"
-              className="flex h-10 w-10 cursor-pointer list-none flex-col items-center justify-center gap-1 rounded-xl ring-1 ring-inset ring-line-strong [&::-webkit-details-marker]:hidden"
+              className="flex h-10 w-10 cursor-pointer list-none flex-col items-center justify-center gap-1 rounded-xl bg-white ring-1 ring-inset ring-line-strong [&::-webkit-details-marker]:hidden"
             >
               <span className="block h-0.5 w-[18px] rounded bg-ink-950 transition group-open:translate-y-1.5 group-open:rotate-45" />
               <span className="block h-0.5 w-[18px] rounded bg-ink-950 transition group-open:opacity-0" />
               <span className="block h-0.5 w-[18px] rounded bg-ink-950 transition group-open:-translate-y-1.5 group-open:-rotate-45" />
             </summary>
-            <nav aria-label="Main (mobile)" className="absolute right-0 top-12 grid w-[min(80vw,260px)] rounded-2xl bg-white p-2 shadow-[var(--shadow-pop)] ring-1 ring-line">
+            <nav
+              aria-label="Main (mobile)"
+              className="fixed inset-x-3 top-[4.5rem] z-50 grid max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl bg-white p-2 shadow-[var(--shadow-pop)] ring-1 ring-line sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-72"
+            >
               <Suspense fallback={<NavLinks items={nav} className={menuItem} />}>
                 <MainNav className={menuItem} />
               </Suspense>
@@ -59,7 +63,7 @@ export function SiteHeader() {
                 <MenuAccount />
               </Suspense>
             </nav>
-          </details>
+          </MobileMenu>
         </div>
       </div>
     </header>
@@ -84,10 +88,10 @@ async function AccountActions() {
   if (!viewer) {
     return (
       <>
-        <ButtonLink href="/sign-in" variant="ghost" size="sm" className="hidden sm:inline-flex">
+        <ButtonLink href="/sign-in" variant="ghost" size="sm" className="max-sm:hidden">
           Sign in
         </ButtonLink>
-        <ButtonLink href="/sign-up" size="sm">
+        <ButtonLink href="/sign-up" size="sm" className="max-sm:h-10 max-sm:px-4">
           Start free
         </ButtonLink>
       </>
@@ -96,12 +100,12 @@ async function AccountActions() {
   return (
     <>
       {viewer.role === "admin" ? (
-        <ButtonLink href="/admin" variant="ghost" size="sm" className="hidden lg:inline-flex">
+        <ButtonLink href="/admin" variant="ghost" size="sm" className="max-lg:hidden">
           Admin
         </ButtonLink>
       ) : null}
       <AnnouncementBell items={await getAnnouncements()} />
-      <ButtonLink href="/dashboard" variant="secondary" size="sm" className="whitespace-nowrap">
+      <ButtonLink href="/dashboard" variant="secondary" size="sm" className="max-sm:h-10 max-sm:px-3.5 max-[359px]:hidden">
         My exams
       </ButtonLink>
       <form action={signOut} className="hidden lg:block">
@@ -115,26 +119,33 @@ async function AccountActions() {
 
 async function MenuAccount() {
   const viewer = await getViewer();
-  return (
-    <div className="mt-1 border-t border-line pt-1">
-      {!viewer ? (
-        <Link href="/sign-in" className={`${menuItem} text-mark-600`}>
+  if (!viewer) {
+    return (
+      <div className="mt-2 grid grid-cols-2 gap-2 border-t border-line p-2 pt-4">
+        <ButtonLink href="/sign-in" variant="secondary" size="lg">
           Sign in
+        </ButtonLink>
+        <ButtonLink href="/sign-up" size="lg">
+          Start free
+        </ButtonLink>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-2 border-t border-line pt-2">
+      <Link href="/dashboard" className={`${menuItem} font-semibold text-mark-600`}>
+        My exams
+      </Link>
+      {viewer.role === "admin" ? (
+        <Link href="/admin" className={menuItem}>
+          Admin
         </Link>
-      ) : (
-        <>
-          {viewer.role === "admin" ? (
-            <Link href="/admin" className={menuItem}>
-              Admin
-            </Link>
-          ) : null}
-          <form action={signOut}>
-            <button type="submit" className={`${menuItem} w-full text-left text-ink-500`}>
-              Sign out
-            </button>
-          </form>
-        </>
-      )}
+      ) : null}
+      <form action={signOut}>
+        <button type="submit" className={`${menuItem} w-full text-left text-ink-500`}>
+          Sign out
+        </button>
+      </form>
     </div>
   );
 }

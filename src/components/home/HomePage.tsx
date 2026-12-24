@@ -1,4 +1,5 @@
 import { Logo } from "@/components/brand/logo";
+import { MobileMenu } from "@/components/site/mobile-menu";
 import Image from "next/image";
 import Link from "next/link";
 import { NavAccount, NavAccountPlaceholder } from "./nav-account";
@@ -70,7 +71,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
         <NavAccount />
       </Suspense>
       <a href={FREE_START_HREF} className="btn btn-blue btn-sm">Free exams</a>
-      <details className="mnav">
+      <MobileMenu className="mnav">
         <summary aria-label="Open menu"><span /><span /><span /></summary>
         <nav className="mnav-panel" aria-label="Mobile">
           <Link href="/est">EST practice tests</Link>
@@ -83,7 +84,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
             <NavAccount mobile />
           </Suspense>
         </nav>
-      </details>
+      </MobileMenu>
     </div>
   </div>
 </header>

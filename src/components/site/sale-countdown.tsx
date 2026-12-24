@@ -26,8 +26,8 @@ export function SaleOffer({ endsAt, save, plans }: { endsAt: string; save: numbe
       ? ["--", "--", "--", "--"]
       : [`${Math.floor(left / 86400)}d`, two(Math.floor((left % 86400) / 3600)), two(Math.floor((left % 3600) / 60)), two(left % 60)];
   return (
-    <div className="flex w-full max-w-[400px] shrink-0 items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#e8233a] to-[#ff6a1a] py-2.5 pl-3.5 pr-2.5 text-left text-white shadow-[0_14px_28px_-14px_rgba(232,35,58,.8)]">
-      <div className="flex items-center gap-2.5">
+    <div className="flex w-full max-w-[400px] shrink-0 items-center justify-between gap-2 rounded-2xl bg-gradient-to-r from-[#e8233a] to-[#ff6a1a] py-2.5 pl-3 pr-2 sm:gap-3 sm:pl-3.5 sm:pr-2.5 text-left text-white shadow-[0_14px_28px_-14px_rgba(232,35,58,.8)]">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
         <span aria-hidden className="text-2xl leading-none">
           🔥
         </span>
@@ -37,14 +37,14 @@ export function SaleOffer({ endsAt, save, plans }: { endsAt: string; save: numbe
         </div>
       </div>
       <div className="flex items-center gap-1" aria-hidden="true">
-        <svg viewBox="0 0 24 24" className="mr-0.5 h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <svg viewBox="0 0 24 24" className="mr-0.5 h-[18px] w-[18px] max-sm:hidden" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="13" r="8" />
           <path d="M12 9v4l2.5 2M9.5 2h5" />
         </svg>
         {clock.map((v, i) => (
           <Fragment key={i}>
             {i > 1 ? <span className="text-sm font-bold">:</span> : null}
-            <span className="min-w-[2.125rem] rounded-lg bg-white px-1 py-1.5 text-center text-[0.9375rem] font-extrabold leading-none tabular-nums text-[#d3182f]">{v}</span>
+            <span className="min-w-[1.875rem] rounded-lg bg-white px-1 py-1.5 text-center text-sm font-extrabold sm:min-w-[2.125rem] sm:text-[0.9375rem] leading-none tabular-nums text-[#d3182f]">{v}</span>
           </Fragment>
         ))}
       </div>

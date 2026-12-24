@@ -115,7 +115,7 @@ export function ManualCheckout({ plan, userId, extendsAccess }: { plan: PlanInfo
   const step3Done = Boolean(file);
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start [&>*]:min-w-0">
       {/* Steps */}
       <div className="space-y-5">
         <a

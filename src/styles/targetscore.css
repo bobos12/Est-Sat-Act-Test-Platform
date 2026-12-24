@@ -538,9 +538,14 @@ html{scroll-behavior:smooth}
   .sec-head p{font-size:15.5px;max-width:34ch}
 
   /* swipe rows: tracks, exams, features, plans */
-  .tracks,.shelf,.sys-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:16px 16px 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tracks,.shelf,.sys-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:16px 9vw 20px;scroll-padding-inline:9vw;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   .tracks::-webkit-scrollbar,.shelf::-webkit-scrollbar,.sys-grid::-webkit-scrollbar{display:none}
-  .tracks>*,.shelf>*,.sys-grid>*{flex:0 0 84%;scroll-snap-align:center}
+  .tracks>*,.shelf>*,.sys-grid>*{flex:0 0 82vw;scroll-snap-align:center}
+  .live-dot,.go-btn{white-space:nowrap}
+  .exam-cta{gap:10px}
+  .exam-cta .tiny{font-size:12px;text-align:right;line-height:1.3}
+  .mnav-panel{position:fixed;left:12px;right:12px;top:70px;width:auto;max-height:calc(100dvh - 86px);overflow-y:auto}
+  .mnav-panel a{display:flex;align-items:center;min-height:48px;padding:0 16px}
   .sh .swipe-hint{display:flex}
 
   .track{padding:22px}

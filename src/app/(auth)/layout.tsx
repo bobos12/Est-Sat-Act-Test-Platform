@@ -54,7 +54,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           <Link href="/" aria-label="TargetScore home" className="lg:invisible">
             <Logo />
           </Link>
-          <Link href="/" className="text-sm text-ink-500 hover:text-ink-950">
+          <Link href="/" className="-mr-2 inline-flex min-h-10 items-center px-2 text-sm text-ink-500 hover:text-ink-950">
             ← Back to site
           </Link>
         </header>

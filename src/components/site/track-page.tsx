@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import type { Track } from "@/lib/exam-catalog";
 import { breadcrumbs, faqPage, absoluteUrl, JsonLd, ORG_ID, pageMetadata, SITE_ID } from "@/lib/seo";
 import { getTrackCounts, getTrackGroups, TRACK_CONTENT } from "@/lib/tracks";
+import { ShowMoreList } from "@/components/site/show-more-list";
 
 export async function trackMetadata(track: Track): Promise<Metadata> {
   const c = TRACK_CONTENT[track];
@@ -37,7 +38,7 @@ export function TrackPage({ track }: { track: Track }) {
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-mark-500">For American Diploma students</p>
         <h1 className="mt-3 font-display text-4xl font-medium leading-[1.05] text-ink-950 sm:text-5xl">{c.h1}</h1>
         <p className="mt-5 text-lg leading-relaxed text-ink-600">{c.intro}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
           <ButtonLink href={`/sign-up?next=${encodeURIComponent(`/exams?track=${track}`)}`} size="lg">Start free</ButtonLink>
           <ButtonLink href={`/exams?track=${track}`} variant="secondary" size="lg">Browse {c.name} exams</ButtonLink>
         </div>
@@ -47,7 +48,7 @@ export function TrackPage({ track }: { track: Track }) {
         <LiveTests track={track} />
       </Suspense>
 
-      <div className="mt-20 grid gap-14 lg:grid-cols-[1.25fr_1fr]">
+      <div className="mt-20 grid gap-14 lg:grid-cols-[1.25fr_1fr] [&>*]:min-w-0">
         <section aria-labelledby="about">
           <h2 id="about" className="text-2xl font-semibold text-ink-950">What is the {c.full === c.name ? c.name : `${c.name} (${c.full})`}?</h2>
           {c.about.map((p) => (
@@ -59,7 +60,7 @@ export function TrackPage({ track }: { track: Track }) {
 
         <section aria-labelledby="format">
           <h2 id="format" className="text-2xl font-semibold text-ink-950">{c.name} test-day format</h2>
-          <div className="mt-5 overflow-hidden rounded-[var(--radius-lg)] bg-white ring-1 ring-line">
+          <div className="mt-5 overflow-x-auto rounded-[var(--radius-lg)] bg-white ring-1 ring-line">
             <table className="w-full text-left text-sm">
               <thead className="bg-paper-2/70 text-xs uppercase tracking-[0.1em] text-ink-500">
                 <tr>
@@ -106,12 +107,12 @@ export function TrackPage({ track }: { track: Track }) {
         <h2 id="faq" className="text-2xl font-semibold text-ink-950">{c.name} practice: common questions</h2>
         <div className="mt-6 divide-y divide-line border-y border-line">
           {c.faqs.map((f) => (
-            <details key={f.q} className="group py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-ink-950">
+            <details key={f.q} className="group">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 font-medium text-ink-950 [&::-webkit-details-marker]:hidden">
                 {f.q}
                 <span aria-hidden="true" className="text-ink-400 transition-transform group-open:rotate-45">+</span>
               </summary>
-              <p className="mt-3 leading-relaxed text-ink-700">{f.a}</p>
+              <p className="pb-4 leading-relaxed text-ink-700">{f.a}</p>
             </details>
           ))}
         </div>
@@ -179,7 +180,7 @@ async function LiveTests({ track }: { track: Track }) {
         <div key={subject.id} className="mt-8">
           <h3 className="text-lg font-semibold text-ink-950">{subject.name} practice tests</h3>
           {subject.description ? <p className="mt-1 text-sm text-ink-600">{subject.description}</p> : null}
-          <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ShowMoreList total={exams.length} label={`${subject.name} tests`} className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {exams.map((e) => (
               <li key={e.id}>
                 <Link href={`/exams/${e.slug}`} className="flex h-full flex-col rounded-[var(--radius-lg)] bg-white p-5 ring-1 ring-line transition-shadow hover:shadow-[var(--shadow-card)]">
@@ -193,7 +194,7 @@ async function LiveTests({ track }: { track: Track }) {
                 </Link>
               </li>
             ))}
-          </ul>
+          </ShowMoreList>
         </div>
       ))}
       <JsonLd

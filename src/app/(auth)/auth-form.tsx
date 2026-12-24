@@ -131,7 +131,7 @@ export function AuthForm({ mode, next }: { mode: "sign-in" | "sign-up"; next?: s
               Password
             </label>
             {mode === "sign-in" ? (
-              <Link href="/forgot-password" className="text-sm font-medium text-mark-500 hover:underline">
+              <Link href="/forgot-password" className="-my-2.5 py-2.5 pl-3 text-sm font-medium text-mark-500 hover:underline">
                 Forgot password?
               </Link>
             ) : null}

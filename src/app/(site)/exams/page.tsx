@@ -258,7 +258,7 @@ async function Library({ searchParams }: { searchParams: PageProps<"/exams">["se
       </div>
 
       {visible.length ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
           {visible.map((e, i) => (
             <li key={e.id} className="dash-rise" style={css({ "--d": `${0.3 + Math.min(i, 9) * 0.05}s` })}>
               <ExamCard
