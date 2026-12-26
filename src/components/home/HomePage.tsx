@@ -70,7 +70,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
       <Suspense fallback={<NavAccountPlaceholder />}>
         <NavAccount />
       </Suspense>
-      <a href={FREE_START_HREF} className="btn btn-blue btn-sm">Free exams</a>
+      <a href="/exams?access=free" className="btn btn-blue btn-sm">Free exams</a>
       <MobileMenu className="mnav">
         <summary aria-label="Open menu"><span /><span /><span /></summary>
         <nav className="mnav-panel" aria-label="Mobile">
