@@ -15,7 +15,7 @@ export async function trackMetadata(track: Track): Promise<Metadata> {
   const c = trackContent(track, lang);
   const counts = await getTrackCounts();
   // A track with no live tests stays out of the index until it has real content.
-  return pageMetadata({ title: c.metaTitle, description: c.metaDescription, path: c.path, noindex: counts[track] === 0, ownImage: true }, lang);
+  return pageMetadata({ title: c.metaTitle, description: c.metaDescription, path: c.path, noindex: counts[track] === 0, card: track }, lang);
 }
 
 const OTHER: Record<Track, Track[]> = { est: ["sat", "act"], sat: ["est", "act"], act: ["est", "sat"] };
@@ -206,7 +206,7 @@ async function LiveTests({ track }: { track: Track }) {
       <JsonLd
         data={{
           "@type": "ItemList",
-          name: `${c.name} practice tests`,
+          name: c.h1,
           numberOfItems: all.length,
           itemListElement: all.map((e, i) => ({
             "@type": "ListItem",

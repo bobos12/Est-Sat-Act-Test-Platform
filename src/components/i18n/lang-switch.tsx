@@ -20,7 +20,7 @@ export function LangSwitch({ className, full }: { className?: string; full?: boo
     location.assign(`${isEnglishOnly(path) ? "/dashboard" : path}?${qs}${location.hash}`);
   };
   return (
-    <a href={to === "ar" ? "/ar" : "/?lang=en"} hrefLang={to} lang={to} onClick={go} className={className}>
+    <a href={to === "ar" ? "/?lang=ar" : "/en"} hrefLang={to} lang={to} onClick={go} className={className}>
       {to === "ar" ? (
         "عربي"
       ) : full ? (

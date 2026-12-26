@@ -17,34 +17,34 @@ type PageSeo = {
   /** Use the title as-is, without the brand template. */
   absoluteTitle?: boolean;
   noindex?: boolean;
-  /** The segment has its own opengraph-image file: leave the image to it. */
-  ownImage?: boolean;
+  /** Share card in public/og (one per language). */
+  card?: "home" | "est" | "sat" | "act";
 };
 
 /** Complete per-page metadata: canonical, robots, Open Graph and X card. */
 /**
- * Metadata merges shallowly, so a page that sets `openGraph` must name its image too. The site-wide card is the
- * default; segments with their own opengraph-image file (/est, /sat, /act) pass `ownImage`.
+ * Metadata merges shallowly, so a page that sets `openGraph` must name its image too: the site-wide card by default.
  */
-export function pageMetadata({ title, description, path, absoluteTitle, noindex, ownImage }: PageSeo, lang: Lang = "en"): Metadata {
+export function pageMetadata({ title, description, path, absoluteTitle, noindex, card = "home" }: PageSeo, lang: Lang = "en"): Metadata {
   const url = localizeHref(lang, path);
   const fullTitle = absoluteTitle ? title : `${title} | ${brand.name}`;
-  const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${brand.name}: EST, SAT and ACT practice tests for American Diploma students` }];
+  const images = [{ url: `/og/${card}-${lang}.png`, width: 1200, height: 630, alt: fullTitle }];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: url, languages: { en: path, ar: localizeHref("ar", path), "x-default": path } },
+    alternates: { canonical: url, languages: { ar: localizeHref("ar", path), en: localizeHref("en", path), "x-default": path } },
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       siteName: brand.name,
       locale: lang === "ar" ? "ar_EG" : "en_US",
+      alternateLocale: lang === "ar" ? "en_US" : "ar_EG",
       url,
       title: fullTitle,
       description,
-      ...(ownImage ? {} : { images }),
+      images,
     },
-    twitter: { card: "summary_large_image", title: fullTitle, description, ...(ownImage ? {} : { images: ["/opengraph-image"] }) },
+    twitter: { card: "summary_large_image", title: fullTitle, description, images: [images[0].url] },
   };
 }
 
@@ -56,34 +56,44 @@ const socials = [
 export const ORG_ID = `${brand.url}/#organization`;
 export const SITE_ID = `${brand.url}/#website`;
 
+/** How students type the name in Arabic. */
+const ALSO_KNOWN_AS = ["تارجت سكور", "Target Score"];
+
+const DESCRIPTION: Record<Lang, string> = {
+  en: brand.description,
+  ar: "TargetScore منصة تدريب أونلاين لطلاب الدبلومة الأمريكية على امتحانات EST وSAT وACT: امتحانات كاملة بالوقت، وشرح لكل إجابة، ودرجة لكل topic. أول امتحان مجانًا.",
+};
+
 /** Site-wide entities, rendered once in the root layout. */
-export const siteGraph = {
+export const siteGraph = (lang: Lang) => ({
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
       "@id": ORG_ID,
       name: brand.name,
+      alternateName: ALSO_KNOWN_AS,
       url: brand.url,
       logo: { "@type": "ImageObject", url: LOGO_URL, width: 512, height: 512 },
-      description: brand.description,
+      description: DESCRIPTION[lang],
       slogan: brand.tagline,
       knowsAbout: ["EST (Egyptian Scholastic Test)", "SAT", "ACT", "American Diploma", "Standardized test preparation"],
       areaServed: [{ "@type": "Country", name: "Egypt" }, { "@type": "Place", name: "Middle East and North Africa" }],
-      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: brand.supportEmail, availableLanguage: ["English", "Arabic"] },
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: brand.supportEmail, availableLanguage: ["Arabic", "English"] },
       ...(socials.length ? { sameAs: socials } : {}),
     },
     {
       "@type": "WebSite",
       "@id": SITE_ID,
       name: brand.name,
+      alternateName: ALSO_KNOWN_AS,
       url: brand.url,
-      description: brand.description,
-      inLanguage: ["en", "ar"],
+      description: DESCRIPTION[lang],
+      inLanguage: ["ar", "en"],
       publisher: { "@id": ORG_ID },
     },
   ],
-};
+});
 
 export function breadcrumbs(items: { name: string; path: string }[], lang: Lang = "en") {
   return {

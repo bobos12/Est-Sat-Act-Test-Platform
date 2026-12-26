@@ -3,9 +3,11 @@ import { brand } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: `${brand.name}: EST, SAT & ACT Practice Tests`,
+    lang: "ar",
+    dir: "rtl",
+    name: `${brand.name}: امتحانات EST وSAT وACT`,
     short_name: brand.name,
-    description: brand.description,
+    description: "امتحانات EST وSAT وACT أونلاين بالوقت لطلاب الدبلومة الأمريكية، وشرح لكل إجابة.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",

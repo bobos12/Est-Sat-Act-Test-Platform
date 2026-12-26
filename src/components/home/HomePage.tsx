@@ -457,10 +457,11 @@ export async function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Pl
           {
             "@type": "WebApplication",
             name: brand.name,
-            url: brand.url,
+            url: absoluteUrl(localizeHref(t.lang, "/")),
+            inLanguage: t.lang,
             applicationCategory: "EducationalApplication",
             operatingSystem: "Web browser",
-            description: brand.description,
+            description: t(brand.description),
             audience: { "@type": "EducationalAudience", educationalRole: "student", audienceType: "American Diploma students" },
             featureList: ["Timed full-length practice tests", "Explanation for every question", "Score breakdown by topic", "Progress tracking across attempts", "Question bank by topic and difficulty"],
             offers: { "@type": "Offer", price: "0", priceCurrency: "EGP", description: "Free account with free practice exams" },

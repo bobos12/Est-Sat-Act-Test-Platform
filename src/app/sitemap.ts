@@ -23,7 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Each page once per language, both listing the pair so search engines show the right one.
   return pages.flatMap((p) => {
     const path = new URL(p.url).pathname;
-    const languages = { en: p.url, ar: absoluteUrl(localizeHref("ar", path)) };
-    return [languages.en, languages.ar].map((url) => ({ ...p, url, alternates: { languages } }));
+    const languages = { ar: absoluteUrl(localizeHref("ar", path)), en: absoluteUrl(localizeHref("en", path)), "x-default": p.url };
+    return [languages.ar, languages.en].map((url) => ({ ...p, url, alternates: { languages } }));
   });
 }

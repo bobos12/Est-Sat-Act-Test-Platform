@@ -16,8 +16,8 @@ const serif = Instrument_Serif({ subsets: ["latin"], weight: "400", style: ["nor
 const mono = JetBrains_Mono({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--f-mono", display: "swap" });
 // Decorative (sticky notes only): not preloaded, so it never competes with the hero for bandwidth.
 const hand = Caveat({ subsets: ["latin"], weight: ["500", "700"], variable: "--f-hand", display: "swap", preload: false });
-// Both languages share this file, so preloading would make English pages fetch it too.
-const arabic = Alexandria({ subsets: ["arabic", "latin"], variable: "--f-ar", display: "swap", preload: false });
+// The default language: its Arabic letters are preloaded, Latin ones load when used.
+const arabic = Alexandria({ subsets: ["arabic"], variable: "--f-ar", display: "swap" });
 
 export const rootMetadata: Metadata = {
   metadataBase: new URL(brand.url),
@@ -42,7 +42,7 @@ export const rootViewport: Viewport = {
 };
 
 /** <html> and <body> for both root layouts: app/[lang] and the English-only app/(en). */
-export function RootDocument({ lang, children }: { lang: Lang; children: ReactNode }) {
+export function RootDocument({ lang, plainLinks, children }: { lang: Lang; plainLinks?: boolean; children: ReactNode }) {
   return (
     <html
       lang={lang}
@@ -50,8 +50,8 @@ export function RootDocument({ lang, children }: { lang: Lang; children: ReactNo
       className={`${sans.variable} ${serif.variable} ${mono.variable} ${hand.variable} ${lang === "ar" ? arabic.variable : ""} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col" suppressHydrationWarning>
-        <JsonLd data={siteGraph} />
-        <LangProvider lang={lang} dict={lang === "ar" ? arClient : {}}>
+        <JsonLd data={siteGraph(lang)} />
+        <LangProvider lang={lang} dict={lang === "ar" ? arClient : {}} plainLinks={plainLinks}>
           {children}
           <Suspense fallback={null}>
             <WelcomeDialog />

@@ -1,13 +1,13 @@
 import type { Track } from "@/lib/exam-catalog";
 import type { TrackContent } from "@/lib/tracks";
 
-/** Arabic copy for /ar/est, /ar/sat and /ar/act. Section and topic names stay in English, as in the exams. */
+/** Arabic copy for the Arabic /est, /sat and /act. Section and topic names stay in English, as in the exams. */
 export const TRACK_CONTENT_AR: Record<Track, Partial<TrackContent>> = {
   est: {
-    metaTitle: "امتحانات EST أونلاين: EST I Math وLiteracy بالوقت",
+    metaTitle: "نماذج امتحانات EST أونلاين: Math وLiteracy بالشرح",
     metaDescription:
-      "اختبر نفسك قبل الامتحان: امتحانات EST I Math وEST I Literacy وEST II Math كاملة وبالوقت لطلاب الدبلومة الأمريكية، وشرح لكل إجابة، ودرجة لكل topic.",
-    h1: "امتحانات EST أونلاين",
+      "نماذج امتحانات EST تجريبية لطلاب الدبلومة الأمريكية: EST I Math وLiteracy وEST II Math بالوقت، مع الإجابات والشرح ودرجتك المتوقعة من 800. ومنها امتحانات مجانية.",
+    h1: "امتحانات EST تجريبية أونلاين",
     intro: "امتحانات EST كاملة وبالوقت لطلاب الدبلومة الأمريكية. حل EST I Math وEST I Literacy على الشاشة بنفس شكل الامتحان، وشوف درجتك في كل topic وشرح كل سؤال.",
     about: [
       "الـ EST (Egyptian Scholastic Test) امتحان قبول بيدخله طلاب الدبلومة الأمريكية في مصر. وهو جزئين: EST I وفيه Math وLiteracy، وEST II وفيه مواد مثل Math Level 1 وMath Level 2 وBiology وChemistry.",
@@ -24,16 +24,18 @@ export const TRACK_CONTENT_AR: Record<Track, Partial<TrackContent>> = {
       { q: "كم مدة امتحان EST I Math؟", a: "50 سؤال اختيارات في 75 دقيقة، والآلة الحاسبة مسموحة. امتحاناتنا بنفس عدد الأسئلة ونفس الوقت." },
       { q: "ما شكل امتحان EST I Literacy؟", a: "85 سؤال اختيارات في 90 دقيقة، مقسمة على 3 أجزاء: تصحيح النصوص، وفهم القطع، وقطع قصيرة متنوعة." },
       { q: "هل امتحانات TargetScore رسمية؟", a: "لا. TargetScore منصة تدريب مستقلة. امتحاناتنا مكتوبة على نفس شكل الامتحان الرسمي وموضوعاته ووقته، لكنها ليست امتحانات EST الرسمية." },
+      { q: "أين أجد نماذج امتحانات EST بالإجابات؟", a: "هنا على TargetScore. كل نموذج تحله أونلاين وبالوقت، وبعد التسليم تشوف الإجابة الصحيحة وشرح كل سؤال ودرجتك المتوقعة من 800." },
+      { q: "ما الفرق بين EST وSAT؟", a: "الـ EST امتحان مصري لطلاب الدبلومة الأمريكية، وجزئين: EST I (50 سؤال Math في 75 دقيقة و85 سؤال Literacy في 90 دقيقة)، وEST II للمواد. أما الـ SAT فهو امتحان دولي من College Board، من قسمين: Reading and Writing وMath، ودرجته من 400 إلى 1600. قبل ما تختار، راجع شروط الجامعة اللي هتقدّم فيها." },
       { q: "هل يوجد امتحان EST مجاني؟", a: "نعم. اعمل حساب مجاني وحل كل امتحان عليه علامة مجاني. والاشتراك يفتح كل مكتبة الـ EST." },
     ],
   },
   sat: {
-    metaTitle: "امتحانات SAT أونلاين: Math وReading and Writing كاملة",
-    metaDescription: "امتحانات SAT كاملة أونلاين لطلاب الدبلومة الأمريكية: قسم Math وقسم Reading and Writing بالوقت، ودرجة فورية، وشرح لكل سؤال.",
-    h1: "امتحانات SAT أونلاين",
+    metaTitle: "اختبار SAT تجريبي أونلاين: امتحانات السات بالشرح",
+    metaDescription: "حل اختبار SAT (السات) تجريبي أونلاين وبالوقت: Math وReading and Writing، ودرجتك المتوقعة من 800 لكل قسم فورًا، وشرح لكل سؤال. ومنها امتحانات مجانية.",
+    h1: "امتحانات SAT تجريبية أونلاين",
     intro: "امتحانات SAT كاملة تحلها على الشاشة، قسم بقسم وبالوقت مثل يوم الامتحان. كل سؤال له شرح، وكل امتحان له درجة لكل مهارة، فتعرف تتدرب على إيه.",
     about: [
-      "الـ SAT امتحان قبول جامعات من College Board، ومقبول في جامعات أمريكا وحول العالم. وكثير من طلاب الدبلومة الأمريكية يدخلوه مع الـ EST أو بدلًا منه.",
+      "الـ SAT (اختبار السات) امتحان قبول جامعات من College Board، ومقبول في جامعات أمريكا وحول العالم. وكثير من طلاب الدبلومة الأمريكية يدخلوه مع الـ EST أو بدلًا منه.",
       "الـ SAT قسمين: Reading and Writing وMath. كل قسم درجته من 200 إلى 800، والمجموع من 400 إلى 1600.",
       "يوم الامتحان الـ SAT يكون adaptive وبالأعداد الموضحة تحت. أما امتحاناتنا الكاملة فهي linear (غير adaptive)، وفيها أسئلة أكثر ووقت أطول لكل قسم: 66 سؤال Reading and Writing في 78 دقيقة، و54 سؤال Math في 86 دقيقة. يعني تدريب أطول قليلًا يقوّي تركيزك.",
     ],
@@ -45,6 +47,7 @@ export const TRACK_CONTENT_AR: Record<Track, Partial<TrackContent>> = {
     faqs: [
       { q: "كم مدة امتحان SAT؟", a: "الـ SAT قسمين: Reading and Writing (54 سؤال في 64 دقيقة) وMath (44 سؤال في 70 دقيقة)، وكل قسم جزئين. المجموع ساعتين و14 دقيقة." },
       { q: "لماذا امتحانات TargetScore أطول من الـ SAT الحقيقي؟", a: "لأنها linear (غير adaptive): 66 سؤال Reading and Writing في 78 دقيقة، و54 سؤال Math في 86 دقيقة. نفس المهارات ونفس أنواع الأسئلة، لكن بأسئلة أكثر ووقت أطول." },
+      { q: "هل يوجد اختبار سات تجريبي مجاني؟", a: "نعم. اعمل حساب مجاني وحل أي امتحان SAT عليه علامة مجاني، أونلاين وبالوقت. والاشتراك يفتح كل امتحانات الـ SAT." },
       { q: "كيف تُحسب درجة الـ SAT؟", a: "كل قسم من 200 إلى 800، والمجموع من 400 إلى 1600. وTargetScore يعطيك درجة متوقعة للقسم بعد كل امتحان." },
       { q: "هل يوجد أسئلة SAT تكتب إجابتها بنفسك؟", a: "نعم. أسئلة الـ Math التي تحتاج إجابة مكتوبة (student-produced responses) تكتب إجابتها بنفسك، مثل الامتحان الحقيقي." },
       { q: "هل TargetScore تابع لـ College Board؟", a: "لا. TargetScore منصة تدريب مستقلة، وليست تابعة لـ College Board ولا معتمدة منها. SAT® علامة تجارية لـ College Board." },

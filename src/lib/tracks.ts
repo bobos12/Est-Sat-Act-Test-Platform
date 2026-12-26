@@ -74,6 +74,7 @@ export const TRACK_CONTENT: Record<Track, TrackContent> = {
       { q: "How long is the EST I Math test?", a: "EST I Math has 50 multiple-choice questions in 75 minutes, and a calculator is allowed. TargetScore's EST Math practice tests use the same question count and timing." },
       { q: "How is EST I Literacy structured?", a: "EST I Literacy has 85 multiple-choice questions in 90 minutes, split into three modules: editing in context, reading comprehension, and short mixed passages." },
       { q: "Are TargetScore's EST practice tests official?", a: "No. TargetScore is an independent practice platform. Our EST mock exams are written to match the official format, topics and timing; they are not official EST papers." },
+      { q: "What is the difference between the EST and the SAT?", a: "The EST is an Egyptian test for American Diploma students, in two parts: EST I (50 Math questions in 75 minutes and 85 Literacy questions in 90 minutes) and EST II subject tests. The SAT is an international test from the College Board with two sections, Reading and Writing, and Math, scored from 400 to 1600. Check the requirements of the university you are applying to before choosing." },
       { q: "Can I take an EST practice test for free?", a: "Yes. Create a free account to take every exam marked Free. A membership unlocks the full EST library." },
     ],
   },
@@ -103,6 +104,7 @@ export const TRACK_CONTENT: Record<Track, TrackContent> = {
     faqs: [
       { q: "How long is the SAT?", a: "On test day the SAT has two sections: Reading and Writing (54 questions, 64 minutes) and Math (44 questions, 70 minutes), each split into two modules, for 2 hours 14 minutes in total." },
       { q: "Why are TargetScore's SAT practice tests longer than the real SAT?", a: "They use the linear (non-adaptive) practice-test format: 66 Reading and Writing questions in 78 minutes and 54 Math questions in 86 minutes. The skills and question types are the same as the adaptive test; there are simply more questions and more time." },
+      { q: "Can I take an SAT practice test for free?", a: "Yes. Create a free account and take any SAT exam marked Free, online and timed. A membership unlocks the full SAT library." },
       { q: "How is the SAT scored?", a: "Each section is scored from 200 to 800, for a total from 400 to 1600. TargetScore estimates a section score after every SAT practice test." },
       { q: "Does TargetScore support SAT grid-in questions?", a: "Yes. SAT Math questions that ask for a typed answer (student-produced responses) are answered by typing, as on the real test." },
       { q: "Is TargetScore affiliated with the College Board?", a: "No. TargetScore is an independent practice platform and is not affiliated with or endorsed by the College Board. SAT® is a trademark of the College Board." },

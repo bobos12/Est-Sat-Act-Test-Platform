@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/exams/[slu
   const exam = await getExamBySlug(slug);
   if (!exam) return { title: t("Exam not found"), robots: { index: false } };
   const subject = (await getSubjects()).find((s) => s.id === exam.subject_id);
-  const title = t.lang === "ar" ? `${exam.title}: امتحان تدريب أونلاين` : /practice|mock|test/i.test(exam.title) ? `${exam.title} (Timed Online Practice)` : `${exam.title} Practice Test Online`;
+  const title = t.lang === "ar" ? `${exam.title}: امتحان تجريبي بالإجابات والشرح` : /practice|mock|test/i.test(exam.title) ? `${exam.title} (Timed Online Practice)` : `${exam.title} Practice Test Online`;
   return pageMetadata({ title, description: examDescription(exam, t, subject).slice(0, 300), path: `/exams/${exam.slug}` }, t.lang);
 }
 
