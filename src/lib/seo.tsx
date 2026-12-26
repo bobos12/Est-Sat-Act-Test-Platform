@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { brand } from "@/lib/brand";
+import { localizeHref, type Lang } from "@/lib/i18n/config";
 import { CONTACT } from "@/lib/marketing";
 
 export const absoluteUrl = (path = "/") => new URL(path, brand.url).toString();
@@ -25,19 +26,20 @@ type PageSeo = {
  * Metadata merges shallowly, so a page that sets `openGraph` must name its image too. The site-wide card is the
  * default; segments with their own opengraph-image file (/est, /sat, /act) pass `ownImage`.
  */
-export function pageMetadata({ title, description, path, absoluteTitle, noindex, ownImage }: PageSeo): Metadata {
+export function pageMetadata({ title, description, path, absoluteTitle, noindex, ownImage }: PageSeo, lang: Lang = "en"): Metadata {
+  const url = localizeHref(lang, path);
   const fullTitle = absoluteTitle ? title : `${title} | ${brand.name}`;
   const images = [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${brand.name}: EST, SAT and ACT practice tests for American Diploma students` }];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: path },
+    alternates: { canonical: url, languages: { en: path, ar: localizeHref("ar", path), "x-default": path } },
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
       type: "website",
       siteName: brand.name,
-      locale: "en_US",
-      url: path,
+      locale: lang === "ar" ? "ar_EG" : "en_US",
+      url,
       title: fullTitle,
       description,
       ...(ownImage ? {} : { images }),
@@ -77,16 +79,16 @@ export const siteGraph = {
       name: brand.name,
       url: brand.url,
       description: brand.description,
-      inLanguage: "en",
+      inLanguage: ["en", "ar"],
       publisher: { "@id": ORG_ID },
     },
   ],
 };
 
-export function breadcrumbs(items: { name: string; path: string }[]) {
+export function breadcrumbs(items: { name: string; path: string }[], lang: Lang = "en") {
   return {
     "@type": "BreadcrumbList",
-    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: absoluteUrl(it.path) })),
+    itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, item: absoluteUrl(localizeHref(lang, it.path)) })),
   };
 }
 

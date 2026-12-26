@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPublishedExams } from "@/lib/catalog";
 import { getTrackCounts } from "@/lib/tracks";
+import { localizeHref } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/seo";
 
 /** Public, canonical, indexable pages only. Regenerates with the catalog cache, so new exams appear automatically. */
@@ -12,11 +13,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     .filter((t) => counts[t] > 0)
     .map((t) => ({ url: absoluteUrl(`/${t}`), lastModified: latest, changeFrequency: "weekly" as const, priority: 0.9 }));
 
-  return [
+  const pages: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified: latest, changeFrequency: "weekly", priority: 1 },
     ...tracks,
     { url: absoluteUrl("/exams"), lastModified: latest, changeFrequency: "weekly", priority: 0.8 },
     { url: absoluteUrl("/pricing"), changeFrequency: "monthly", priority: 0.6 },
     ...exams.map((e) => ({ url: absoluteUrl(`/exams/${e.slug}`), lastModified: e.updated_at, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
+  // Each page once per language, both listing the pair so search engines show the right one.
+  return pages.flatMap((p) => {
+    const path = new URL(p.url).pathname;
+    const languages = { en: p.url, ar: absoluteUrl(localizeHref("ar", path)) };
+    return [languages.en, languages.ar].map((url) => ({ ...p, url, alternates: { languages } }));
+  });
 }

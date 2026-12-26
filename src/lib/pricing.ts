@@ -1,4 +1,5 @@
 /** Plan length and price rules shared by the pricing cards, checkout and dashboard (client-safe). */
+import { dateLocale, en, type T } from "./i18n/translate.ts";
 
 export type PlanPeriod = "days" | "months" | "sitting";
 export type Sitting = { name: string; track: string | null; sits_on: string };
@@ -33,14 +34,14 @@ export function saleActive(plan: { sale_price_cents: number | null; sale_ends_at
   return plan.sale_price_cents != null && plan.sale_ends_at != null && Date.parse(plan.sale_ends_at) > now && plan.sale_price_cents < plan.price_cents;
 }
 
-export const sittingDate = (day: string) =>
-  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
+export const sittingDate = (day: string, t: T = en) =>
+  new Intl.DateTimeFormat(dateLocale(t.lang), { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${day}T00:00:00Z`));
 
 /** "7 days", "month", "3 months", "year", or "until 9 Jan 2027". */
-export function periodText(plan: { period: PlanPeriod; period_days: number | null; interval_months: number }, sitting?: Sitting | null) {
-  if (plan.period === "days") return plan.period_days === 1 ? "1 day" : `${plan.period_days} days`;
-  if (plan.period === "sitting") return sitting ? `until ${sittingDate(sitting.sits_on)}` : "until your exam";
-  return plan.interval_months === 1 ? "month" : plan.interval_months === 12 ? "year" : `${plan.interval_months} months`;
+export function periodText(plan: { period: PlanPeriod; period_days: number | null; interval_months: number }, sitting?: Sitting | null, t: T = en) {
+  if (plan.period === "days") return t.n(plan.period_days ?? 0, "day");
+  if (plan.period === "sitting") return sitting ? t("until {date}", { date: sittingDate(sitting.sits_on, t) }) : t("until your exam");
+  return plan.interval_months === 1 ? t("month") : plan.interval_months === 12 ? t("year") : t.n(plan.interval_months, "month");
 }
 
 function cairoOffsetMinutes(d: Date) {

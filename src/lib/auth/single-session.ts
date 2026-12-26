@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { localPath } from "@/lib/i18n/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Where a device lands after its session was replaced by a sign-in elsewhere. */
@@ -22,6 +23,6 @@ export async function claimSession(supabase: SupabaseClient) {
 }
 
 /** In server actions: send a device whose session was revoked to sign in again. */
-export function redirectIfRevoked(error: { message?: string } | null | undefined, next?: string) {
-  if (error?.message?.includes("SESSION_REVOKED")) redirect(signedOutElsewhereUrl(next));
+export async function redirectIfRevoked(error: { message?: string } | null | undefined, next?: string) {
+  if (error?.message?.includes("SESSION_REVOKED")) redirect(await localPath(signedOutElsewhereUrl(next)));
 }

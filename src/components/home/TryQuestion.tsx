@@ -1,6 +1,8 @@
 "use client";
+import { useT } from "@/components/i18n/provider";
 import { useEffect, useState, type ReactNode } from "react";
 import { Arrow } from "./Icons";
+import { localizeHref } from "@/lib/i18n/config";
 import { FREE_START_HREF } from "@/lib/exam-catalog";
 
 const M = ({ children }: { children: ReactNode }) => <span className="m">{children}</span>;
@@ -28,14 +30,15 @@ const QUESTIONS: { subj: string; color: string; label: string; stem: ReactNode; 
 ];
 
 export function TryQuestion() {
+  const t = useT();
   const [qi, setQi] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [results, setResults] = useState<boolean[]>([]);
-  const [t, setT] = useState(90);
+  const [left, setLeft] = useState(90);
 
   useEffect(() => {
-    const id = setInterval(() => setT((s) => (s > 0 ? s - 1 : 0)), 1000);
+    const id = setInterval(() => setLeft((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(id);
   }, []);
 
@@ -49,14 +52,14 @@ export function TryQuestion() {
     setTimeout(() => { setRevealed(true); setResults((r) => [...r, i === Q.answer]); }, 380);
   };
   const next = () => { setQi((q) => q + 1); setPicked(null); setRevealed(false); };
-  const reset = () => { setQi(0); setPicked(null); setRevealed(false); setResults([]); setT(90); };
+  const reset = () => { setQi(0); setPicked(null); setRevealed(false); setResults([]); setLeft(90); };
 
   return (
     <div className="try">
-        <div className="card-q" role="group" aria-label="Try a sample question">
+        <div className="card-q" dir="ltr" role="group" aria-label={t("Try a sample question")}>
           <div className="q-top">
             <span className="tag" style={{ ["--c" as string]: Q.color }}><i /><span>{Q.subj}</span></span>
-            <span className="timer">{`0${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`}</span>
+            <span className="timer">{`0${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</span>
           </div>
           <div className="q-prog">
             {QUESTIONS.map((_, i) => (
@@ -65,12 +68,12 @@ export function TryQuestion() {
           </div>
           <div className="q-body">
             {done ? (
-              <div className="done">
-                <div className="eyebrow">Warm-up complete</div>
+              <div className="done" dir={t.lang === "ar" ? "rtl" : undefined}>
+                <div className="eyebrow">{t("Warm-up complete")}</div>
                 <div className="big">{score}/3</div>
-                <p>{score === 3 ? "A perfect warm-up. You're on target." : "Good start. Now you know what to practise."} The full EST I Math mock is 50 questions in 75 minutes, and your first one is free.</p>
-                <a className="btn btn-blue" href={FREE_START_HREF}>Start a free exam <Arrow /></a>
-                <div style={{ marginTop: 14 }}><button className="link" onClick={reset}>Try again</button></div>
+                <p>{score === 3 ? t("A perfect warm-up. You're on target.") : t("Good start. Now you know what to practise.")} {t("The full EST I Math mock is 50 questions in 75 minutes, and your first one is free.")}</p>
+                <a className="btn btn-blue" href={localizeHref(t.lang, FREE_START_HREF)}>{t("Start a free exam")} <Arrow /></a>
+                <div style={{ marginTop: 14 }}><button className="link" onClick={reset}>{t("Try again")}</button></div>
               </div>
             ) : (
               <>
@@ -100,8 +103,8 @@ export function TryQuestion() {
           </div>
         </div>
       <div className="try-note">
-        <span>Try three real-format questions. No sign-up needed.</span>
-        <span className="score-chip">SCORE <b>{score}/3</b></span>
+        <span>{t("Try three real-format questions. No sign-up needed.")}</span>
+        <span className="score-chip">{t("SCORE")} <b dir="ltr">{score}/3</b></span>
       </div>
     </div>
   );

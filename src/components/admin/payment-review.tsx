@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { refundPayment, reviewPayment } from "@/app/admin/payments/actions";
+import { refundPayment, reviewPayment } from "@/app/(en)/admin/payments/actions";
 import { ConfirmSubmit, SubmitButton } from "./client";
 import { Icon } from "./icons";
 import { Avatar, adminDate, money, providerName } from "./ui";

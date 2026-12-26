@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { signedOutElsewhereUrl } from "@/lib/auth/single-session";
 import { createClient } from "@/lib/supabase/server";
+import { localPath } from "@/lib/i18n/server";
 import { isSupabaseConfigured } from "@/lib/env";
 
 export type Viewer = {
@@ -45,8 +46,8 @@ export const getViewer = cache(async (): Promise<Viewer | null> => {
 export async function requireViewer(next?: string) {
   const viewer = await getViewer();
   if (!viewer) {
-    if (isSupabaseConfigured() && (await authCheck()).revoked) redirect(signedOutElsewhereUrl(next));
-    redirect(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in");
+    if (isSupabaseConfigured() && (await authCheck()).revoked) redirect(await localPath(signedOutElsewhereUrl(next)));
+    redirect(await localPath(next ? `/sign-in?next=${encodeURIComponent(next)}` : "/sign-in"));
   }
   return viewer;
 }

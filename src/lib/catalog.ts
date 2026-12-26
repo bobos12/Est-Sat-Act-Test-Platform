@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import type { Lang } from "@/lib/i18n/config";
 import { isSupabaseConfigured } from "@/lib/env";
 import { saleActive, seasonSitting, type PlanPeriod, type Sitting } from "@/lib/pricing";
 
@@ -161,8 +162,9 @@ export async function getActivePlans(): Promise<Plan[]> {
     .filter((p) => p.period !== "sitting" || p.sitting);
 }
 
-export function formatPrice(cents: number, currency: string) {
+export function formatPrice(cents: number, currency: string, lang: Lang = "en") {
   const amount = cents / 100;
+  if (lang === "ar" && currency === "EGP") return `${amount.toLocaleString("en", { maximumFractionDigits: amount % 1 === 0 ? 0 : 2 })} جنيه`;
   return new Intl.NumberFormat("en-EG", {
     style: "currency",
     currency,

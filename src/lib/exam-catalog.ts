@@ -106,5 +106,5 @@ export const FALLBACK_CATALOG: ShelfExam[] = [
   { id: "act-biology", subject: "actb", title: "ACT Science (Biology)", kind: "Full-length mock", questions: 40, minutes: 40, modules: [40], access: "soon" },
 ];
 
-export const FREE_START_HREF = "/exams/foundational-algebra-practice-1";
+export const FREE_START_HREF = "/exams/est-1-math-diagnostic";
 export const examHref = (e: ShelfExam) => (e.access === "soon" ? "/exams" : `/exams/${e.id}`);

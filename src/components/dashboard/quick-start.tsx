@@ -1,7 +1,8 @@
 "use client";
 
+import { useT } from "@/components/i18n/provider";
 import { useFormStatus } from "react-dom";
-import { startExam } from "@/app/(site)/exams/actions";
+import { startExam } from "@/app/[lang]/(site)/exams/actions";
 import { ExamLoader } from "@/components/exam/exam-loader";
 
 /** Starts an exam in one click, straight from the dashboard (no detail page in between). */
@@ -18,11 +19,12 @@ export function QuickStart({ examId, slug, title, className, children }: { examI
 }
 
 function Submit({ title, className, children }: { title: string; className?: string; children: React.ReactNode }) {
+  const t = useT();
   const { pending } = useFormStatus();
   return (
     <>
       <button type="submit" disabled={pending} className={className}>
-        {pending ? "Opening…" : children}
+        {pending ? t("Opening…") : children}
       </button>
       {pending ? <ExamLoader title={title} resume={false} /> : null}
     </>

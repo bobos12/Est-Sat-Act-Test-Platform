@@ -1,5 +1,7 @@
 "use client";
+import { useT } from "@/components/i18n/provider";
 import { useMemo, useState } from "react";
+import { localizeHref } from "@/lib/i18n/config";
 import { SUBJECTS, TRACK_OF, examHref, type ShelfExam } from "@/lib/exam-catalog";
 import { Arrow, Bubbles, Clock } from "./Icons";
 
@@ -71,17 +73,18 @@ const Lock = ({ s = 14 }: { s?: number }) => (
 );
 
 function ExamCard({ e }: { e: ShelfExam }) {
+  const t = useT();
   const S = SUBJECTS[e.subject];
   const free = e.access === "free";
   return (
-    <a className={`exam ${free ? "free-x" : "locked"}`} href={examHref(e)}>
-      {free ? <span className="free-ribbon">FREE · NO CARD</span> : null}
+    <a className={`exam ${free ? "free-x" : "locked"}`} href={localizeHref(t.lang, examHref(e))}>
+      {free ? <span className="free-ribbon">{t("FREE · NO CARD")}</span> : null}
       <div className="exam-top">
         <span className="subj" style={css({ "--c": S.color })}><i />{S.label}</span>
-        {free ? <span className="access free">FREE</span> : <span className="access pro"><Lock s={11} /> PRO</span>}
+        {free ? <span className="access free">{t("FREE")}</span> : <span className="access pro"><Lock s={11} /> PRO</span>}
       </div>
-      <h3>{e.title}</h3>
-      <div className="kind">{e.kind}{e.live && <> · <span className="live">● Live now</span></>}</div>
+      <h3><bdi>{e.title}</bdi></h3>
+      <div className="kind">{t(e.kind)}{e.live && <> · <span className="live">● {t("Live now")}</span></>}</div>
       {free ? (
         <Sheet e={e} />
       ) : (
@@ -89,25 +92,25 @@ function ExamCard({ e }: { e: ShelfExam }) {
           <Sheet e={e} />
           <div className="lock-over">
             <span className="lock-ic"><Lock s={18} /></span>
-            <span>Members only</span>
+            <span>{t("Members only")}</span>
           </div>
         </div>
       )}
       <div className="meta">
-        <span><Bubbles />{e.questions} QUESTIONS</span>
-        <span><Clock />{e.minutes} MIN</span>
-        {e.modules.length > 1 && <span>{e.modules.length} MODULES</span>}
+        <span><Bubbles />{t.lang === "ar" ? t.n(e.questions, "question") : `${e.questions} QUESTIONS`}</span>
+        <span><Clock />{t.lang === "ar" ? t.n(e.minutes, "min") : `${e.minutes} MIN`}</span>
+        {e.modules.length > 1 && <span>{t.lang === "ar" ? t.n(e.modules.length, "module") : `${e.modules.length} MODULES`}</span>}
       </div>
       <div className="exam-cta">
         {free ? (
           <>
-            <span className="go-btn free">Start free exam <Arrow /></span>
-            <span className="tiny">Free account</span>
+            <span className="go-btn free">{t("Start free exam")} <Arrow /></span>
+            <span className="tiny">{t("Free account")}</span>
           </>
         ) : (
           <>
-            <span className="go-btn pro"><Lock s={14} /> Unlock with Pro</span>
-            <span className="tiny">from 192 EGP/mo</span>
+            <span className="go-btn pro"><Lock s={14} /> {t("Unlock with Pro")}</span>
+            <span className="tiny">{t("from 192 EGP/mo")}</span>
           </>
         )}
       </div>
@@ -119,6 +122,7 @@ function ExamCard({ e }: { e: ShelfExam }) {
 const SHOWN = 6;
 
 export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
+  const t = useT();
   const [k, setK] = useState("all");
   const [all, setAll] = useState(false);
   const F = FILTERS.find((f) => f.k === k)!;
@@ -127,14 +131,14 @@ export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
 
   return (
     <>
-      <div className="filters" role="toolbar" aria-label="Filter exams">
+      <div className="filters" role="toolbar" aria-label={t("Filter exams")}>
         {FILTERS.map((f) => (
           <button key={f.k} className="chip" aria-pressed={k === f.k} onClick={() => { setK(f.k); setAll(false); }}>
-            <i />{f.label}<span className="ct">{exams.filter(f.f).length}</span>
+            <i />{t(f.label)}<span className="ct">{exams.filter(f.f).length}</span>
           </button>
         ))}
       </div>
-      {open.length > 1 && <p className="swipe-hint" aria-hidden="true">Swipe to see more →</p>}
+      {open.length > 1 && <p className="swipe-hint" aria-hidden="true">{t("Swipe to see more →")}</p>}
       {open.length > 0 && (
         <div className={`shelf-box${!all && open.length > SHOWN ? " clipped" : ""}`}>
           <div className="shelf">{(all ? open : open.slice(0, SHOWN)).map((e) => <ExamCard key={e.id} e={e} />)}</div>
@@ -144,18 +148,18 @@ export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
         <div className="shelf-more">
           {all ? (
             <button type="button" className="btn btn-line" onClick={() => setAll(false)} aria-expanded>
-              Show fewer
+              {t("Show fewer")}
             </button>
           ) : (
             <>
               <button type="button" className="btn btn-blue more-btn" onClick={() => setAll(true)} aria-expanded={false}>
-                <span className="more-count">+{open.length - SHOWN}</span> Show all {open.length} exams
+                <span className="more-count">+{open.length - SHOWN}</span> {t("Show all {n} exams", { n: open.length })}
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M6 9l6 6 6-6" />
                 </svg>
               </button>
               <p className="more-sub">
-                {[...new Set(open.slice(SHOWN).map((e) => SUBJECTS[e.subject].label.split(" · ")[0]))].join(" · ")} and more, ready to start
+                {t("{list} and more, ready to start", { list: [...new Set(open.slice(SHOWN).map((e) => SUBJECTS[e.subject].label.split(" · ")[0]))].join(" · ") })}
               </p>
             </>
           )}
@@ -163,13 +167,13 @@ export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
       ) : null}
       {soon.length > 0 && (
         <div className="soon-row">
-          <span className="lab">Coming soon:</span>
+          <span className="lab">{t("Coming soon:")}</span>
           {soon.map((e) => (
             <span key={e.id} className="soon-pill" style={css({ "--c": SUBJECTS[e.subject].color })}>
-              <i />{e.title.replace("EST II ", "")}<small>{e.questions} Q · {e.minutes} MIN</small>
+              <i />{e.title.replace("EST II ", "")}<small>{t("{q} Q · {m} MIN", { q: e.questions, m: e.minutes })}</small>
             </span>
           ))}
-          <span className="access soon">SOON</span>
+          <span className="access soon">{t("SOON")}</span>
         </div>
       )}
     </>

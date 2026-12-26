@@ -1,3 +1,6 @@
+import type { Lang } from "@/lib/i18n/config";
+import { dateLocale } from "@/lib/i18n/translate";
+
 export type AnnouncementKind = "new_exam" | "update" | "tip" | "offer";
 
 export type Announcement = {
@@ -19,4 +22,4 @@ export const ANNOUNCEMENT_KINDS: Record<AnnouncementKind, { label: string; icon:
   offer: { label: "Offer", icon: "🎁", cls: "bg-ink-950 text-white" },
 };
 
-export const announcementDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Cairo" });
+export const announcementDate = (lang: Lang = "en") => new Intl.DateTimeFormat(dateLocale(lang), { day: "numeric", month: "short", timeZone: "Africa/Cairo" });

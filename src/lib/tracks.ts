@@ -1,6 +1,8 @@
 import "server-only";
 import { getPublishedExams, getSubjects, type CatalogExam, type Subject } from "@/lib/catalog";
 import type { Track } from "@/lib/exam-catalog";
+import type { Lang } from "@/lib/i18n/config";
+import { TRACK_CONTENT_AR } from "@/lib/i18n/tracks-ar";
 
 export const trackOfFamily = (family: string): Track => (family === "SAT" ? "sat" : family === "ACT" ? "act" : "est");
 
@@ -134,3 +136,5 @@ export const TRACK_CONTENT: Record<Track, TrackContent> = {
     ],
   },
 };
+
+export const trackContent = (track: Track, lang: Lang): TrackContent => (lang === "ar" ? { ...TRACK_CONTENT[track], ...TRACK_CONTENT_AR[track] } : TRACK_CONTENT[track]);

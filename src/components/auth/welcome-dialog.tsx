@@ -1,10 +1,12 @@
 "use client";
 
+import { useT } from "@/components/i18n/provider";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 /** "You're verified and signed in" popup, shown once when a page is opened with ?welcome=1 (set by /auth/confirm). */
 export function WelcomeDialog() {
+  const t = useT();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -47,16 +49,16 @@ export function WelcomeDialog() {
           </svg>
         </span>
         <h2 id="welcome-title" className="mt-5 font-display text-3xl font-medium text-ink-950">
-          You&apos;re all set! 🎉
+          {t("You're all set! 🎉")}
         </h2>
-        <p className="mt-2 text-ink-600">Your account is verified and you&apos;re signed in. Let&apos;s get you to your first exam.</p>
+        <p className="mt-2 text-ink-600">{t("Your account is verified and you're signed in. Let's get you to your first exam.")}</p>
         <button
           type="button"
           autoFocus
           onClick={() => setOpen(false)}
           className="mt-6 h-12 w-full rounded-xl bg-mark-500 font-semibold text-white shadow-lg shadow-mark-500/25 hover:bg-mark-600"
         >
-          Let&apos;s go
+          {t("Let's go")}
         </button>
       </div>
     </div>

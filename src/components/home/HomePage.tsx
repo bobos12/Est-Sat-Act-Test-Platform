@@ -1,7 +1,8 @@
+import { getT } from "@/lib/i18n/server";
 import { Logo } from "@/components/brand/logo";
 import { MobileMenu } from "@/components/site/mobile-menu";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/link";
 import { NavAccount, NavAccountPlaceholder } from "./nav-account";
 import { Suspense } from "react";
 import { GraphPaper } from "./GraphPaper";
@@ -14,9 +15,11 @@ import { PlanTabs } from "./PlanTabs";
 import { Arrow } from "./Icons";
 import { FREE_START_HREF, TRACKS, TRACK_OF, type ShelfExam } from "@/lib/exam-catalog";
 import { formatPrice, type Plan } from "@/lib/catalog";
-import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, currentOffer, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
+import { CONTACT, PAYMENT_TERMS, TESTIMONIALS, currentOffer, egpText, monthlyPrice, planNote, planPitch, pricingNote } from "@/lib/marketing";
 import { PAYMENT } from "@/lib/payment-config";
 import { SaleOffer } from "@/components/site/sale-countdown";
+import { LangSwitch } from "@/components/i18n/lang-switch";
+import { localizeHref } from "@/lib/i18n/config";
 import { brand } from "@/lib/brand";
 import { absoluteUrl, faqPage, JsonLd, ORG_ID, SITE_ID } from "@/lib/seo";
 
@@ -29,19 +32,23 @@ const css = (vars: Record<string, string>) => vars as React.CSSProperties;
  * TargetScore homepage. Server component; pass the exams and plans to show.
  * Wrapped in `.sh` so the brand styles never leak into the exam engine / admin.
  */
-export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }) {
-  const pricingIntro = `Full access to every track, question and test. Free exams stay open with an account. ${PAYMENT_TERMS}.`;
+export async function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }) {
+  const t = await getT();
+  const ar = t.lang === "ar";
+  const pricingIntro = `${t("Full access to every track, question and test. Free exams stay open with an account.")} ${t(PAYMENT_TERMS)}.`;
   const live = exams.filter((e) => e.access !== "soon");
   const monthly = monthlyPrice(plans);
-  const offer = currentOffer(plans);
-  const note = offer ? null : pricingNote(plans);
+  const offer = currentOffer(plans, t);
+  const note = offer ? null : pricingNote(plans, t);
   const questionCount = live.reduce((n, e) => n + e.questions, 0);
   const roundedQuestions = questionCount >= 100 ? `${Math.floor(questionCount / 100) * 100}+` : String(questionCount);
-  const liveIn = (t: string) => live.filter((e) => TRACK_OF[e.subject] === t).length;
-  const liveTracks = TRACKS.filter((t) => liveIn(t.key) > 0);
-  const soonTracks = TRACKS.filter((t) => liveIn(t.key) === 0);
-  const list = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
-  const liveLine = `${list(liveTracks.map((t) => t.name))} practice tests are live now.${soonTracks.length ? ` ${list(soonTracks.map((t) => t.name))} ${soonTracks.length > 1 ? "open" : "opens"} as soon as the first full practice tests are published.` : ""}`;
+  const liveIn = (track: string) => live.filter((e) => TRACK_OF[e.subject] === track).length;
+  const liveTracks = TRACKS.filter((x) => liveIn(x.key) > 0);
+  const soonTracks = TRACKS.filter((x) => liveIn(x.key) === 0);
+  const list = (names: string[]) => (ar ? names.join(" و") : names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "");
+  const liveLine = ar
+    ? `امتحانات ${list(liveTracks.map((x) => x.name))} متاحة الآن.${soonTracks.length ? ` و${list(soonTracks.map((x) => x.name))} قريبًا، أول ما ننشر أول امتحانات كاملة.` : ""}`
+    : `${list(liveTracks.map((x) => x.name))} practice tests are live now.${soonTracks.length ? ` ${list(soonTracks.map((x) => x.name))} ${soonTracks.length > 1 ? "open" : "opens"} as soon as the first full practice tests are published.` : ""}`;
   const faqs = [
     { q: "What is TargetScore?", a: "TargetScore is an online practice platform for American Diploma students preparing for the EST, SAT and ACT. You take full-length, timed practice tests on screen, get an explanation for every question, and see your score broken down by topic so you know what to study next." },
     { q: "Who is TargetScore for?", a: "American Diploma students in Egypt and the wider MENA region preparing for the EST, SAT or ACT, and the teachers, tutors and parents who support them." },
@@ -50,7 +57,7 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
     { q: "What's free and what needs a membership?", a: "Exams marked FREE only need a free account, no card. A membership unlocks every practice test in the library, on every track." },
     { q: "How do I follow progress?", a: "Every submitted test is saved to your dashboard with an estimated scaled score, the time used, a breakdown by topic and an explanation for every question." },
     { q: "How do we pay?", a: "A one-time payment in Egyptian pounds by InstaPay or Vodafone Cash. Upload the screenshot at checkout and your access unlocks as soon as we confirm it. Plans don't renew automatically." },
-  ];
+  ].map((f) => ({ q: t(f.q), a: t(f.a) }));
 
   return (
     <div className="sh">
@@ -58,31 +65,33 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <header className="nav" id="nav">
   <div className="wrap">
     <Logo href="/" />
-    <nav className="nav-links" aria-label="Main">
+    <nav className="nav-links" aria-label={t("Main")}>
       <Link href="/est">EST</Link>
       <Link href="/sat">SAT</Link>
       <Link href="/act">ACT</Link>
-      <Link href="/exams">Exams</Link>
-      <a href="#pricing">Pricing</a>
-      <a href="#contact">Contact</a>
+      <Link href="/exams">{t("Exams")}</Link>
+      <a href="#pricing">{t("Pricing")}</a>
+      <a href="#contact">{t("Contact")}</a>
     </nav>
     <div className="nav-right">
+      <LangSwitch className="lang" />
       <Suspense fallback={<NavAccountPlaceholder />}>
         <NavAccount />
       </Suspense>
-      <a href={FREE_START_HREF} className="btn btn-blue btn-sm">Free exams</a>
+      <a href={localizeHref(t.lang, "/exams?access=free")} className="btn btn-blue btn-sm">{t("Free exams")}</a>
       <MobileMenu className="mnav">
-        <summary aria-label="Open menu"><span /><span /><span /></summary>
-        <nav className="mnav-panel" aria-label="Mobile">
-          <Link href="/est">EST practice tests</Link>
-          <Link href="/sat">SAT practice tests</Link>
-          <Link href="/act">ACT practice tests</Link>
-          <Link href="/exams">Exam library</Link>
-          <a href="#pricing">Pricing</a>
-          <a href="#contact">Contact</a>
+        <summary aria-label={t("Open menu")}><span /><span /><span /></summary>
+        <nav className="mnav-panel" aria-label={t("Mobile")}>
+          <Link href="/est">{t("EST practice tests")}</Link>
+          <Link href="/sat">{t("SAT practice tests")}</Link>
+          <Link href="/act">{t("ACT practice tests")}</Link>
+          <Link href="/exams">{t("Exam library")}</Link>
+          <a href="#pricing">{t("Pricing")}</a>
+          <a href="#contact">{t("Contact")}</a>
           <Suspense fallback={<NavAccountPlaceholder mobile />}>
             <NavAccount mobile />
           </Suspense>
+          <LangSwitch full />
         </nav>
       </MobileMenu>
     </div>
@@ -93,21 +102,21 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
   <GraphPaper />
   <div className="wrap">
     <div>
-      <span className="pill"><b>EST · SAT · ACT</b>Built for American Diploma<span className="pill-x">&nbsp;students</span></span>
+      <span className="pill"><b>EST · SAT · ACT</b>{ar ? "لطلاب الدبلومة الأمريكية" : <>Built for American Diploma<span className="pill-x">&nbsp;students</span></>}</span>
       <h1 className="h">
-        <span className="ln"><span>Practice like the real test.</span></span>
-        <span className="ln"><span>Hit your <span className="goal">target</span> score.</span></span>
+        <span className="ln"><span>{t("Practice like the real test.")}</span></span>
+        <span className="ln"><span>{ar ? <>قبل <span className="goal">الامتحان</span></> : <>Hit your <span className="goal">target</span> score.</>}</span></span>
       </h1>
-      <p className="lede">TargetScore gives American Diploma students full-length EST, SAT and ACT practice tests online: timed like test day, with an explanation for every answer and a score by topic, so you always know what to study next. <strong>Your first exam is free.</strong></p>
+      <p className="lede">{t("TargetScore gives American Diploma students full-length EST, SAT and ACT practice tests online: timed like test day, with an explanation for every answer and a score by topic, so you always know what to study next.")} <strong>{t("Your first exam is free.")}</strong></p>
       <div className="ctas">
-        <Link href="/sign-up" className="btn btn-blue">Start learning <Arrow s={16} /></Link>
-        <a href="#pricing" className="btn btn-line">View plans</a>
-        <a href={FREE_START_HREF} className="link">Try a free exam →</a>
+        <Link href="/sign-up" className="btn btn-blue">{t("Start learning")} <Arrow s={16} /></Link>
+        <a href="#pricing" className="btn btn-line">{t("View plans")}</a>
+        <a href={localizeHref(t.lang, FREE_START_HREF)} className="link">{t("Try a free exam →")}</a>
       </div>
       <dl className="stats">
-        <div><dt>Practice questions</dt><dd>{roundedQuestions}</dd></div>
-        <div><dt>Timed tests</dt><dd>{live.length}</dd></div>
-        <div><dt>Exam tracks live</dt><dd>{liveTracks.length}</dd></div>
+        <div><dt>{t("Practice questions")}</dt><dd>{roundedQuestions}</dd></div>
+        <div><dt>{t("Timed tests")}</dt><dd>{live.length}</dd></div>
+        <div><dt>{t("Exam tracks live")}</dt><dd>{liveTracks.length}</dd></div>
       </dl>
     </div>
 
@@ -117,40 +126,40 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
   </div>
 </section>
 
-<div className="ticker" aria-hidden="true"><div className="ticker-track">{[...TOPICS, ...TOPICS].map((t, i) => <span key={i}>{t}</span>)}</div></div>
+<div className="ticker" dir="ltr" aria-hidden="true"><div className="ticker-track">{[...TOPICS, ...TOPICS].map((topic, i) => <span key={i}>{topic}</span>)}</div></div>
 
 {/* TRACKS */}
 <section className="sec" id="tracks">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="orange" rotate={-4} className="note-head" doodle="star">Future you will thank present you</StickyNote>
+      <StickyNote color="orange" rotate={-4} className="note-head" doodle="star">{t("Future you will thank present you")}</StickyNote>
       <div>
-        <div className="eyebrow">Exams</div>
-        <h2 className="h">EST, SAT and ACT practice, <span className="serif">in one place.</span></h2>
+        <div className="eyebrow">{t("Exams")}</div>
+        <h2 className="h">{t("EST, SAT and ACT practice,")} <span className="serif">{t("in one place.")}</span></h2>
       </div>
       <p>{liveLine}</p>
     </div>
-    <p className="swipe-hint" aria-hidden="true">Swipe to see more →</p>
+    <p className="swipe-hint" aria-hidden="true">{t("Swipe to see more →")}</p>
     <div className="tracks">
-      {TRACKS.map((t) => {
-        const count = live.filter((e) => TRACK_OF[e.subject] === t.key).length;
+      {TRACKS.map((x) => {
+        const count = live.filter((e) => TRACK_OF[e.subject] === x.key).length;
         return (
-          <article key={t.key} className={`track rv${count ? " is-live" : ""}`}>
+          <article key={x.key} className={`track rv${count ? " is-live" : ""}`}>
             <div className="track-top">
-              <span className="track-tag">{t.tag}</span>
-              {count ? <span className="live-dot"><i />LIVE · {count} EXAMS</span> : <span className="access soon">COMING SOON</span>}
+              <span className="track-tag">{t(x.tag)}</span>
+              {count ? <span className="live-dot"><i />{ar ? `متاح · ${t.n(count, "exam")}` : `LIVE · ${count} EXAMS`}</span> : <span className="access soon">{t("COMING SOON")}</span>}
             </div>
             <div className="logo-tile">
-              <Image src={t.logo.src} alt={`${t.name} logo`} width={t.logo.w} height={t.logo.h} className="logo-img" />
+              <Image src={x.logo.src} alt={`${x.name} logo`} width={x.logo.w} height={x.logo.h} className="logo-img" />
             </div>
-            <h3 className="h">{t.name} <span className="serif">prep</span></h3>
-            <p className="fmt">{t.format}</p>
-            <p>{t.blurb}</p>
+            <h3 className="h">{x.name}{ar ? null : <> <span className="serif">prep</span></>}</h3>
+            <p className="fmt">{t(x.format)}</p>
+            <p>{t(x.blurb)}</p>
             <div className="chips">
-              {t.sections.map((s) => <Link key={s.code} href={`/exams?subject=${s.code}`}>{s.label}</Link>)}
+              {x.sections.map((sec) => <Link key={sec.code} href={`/exams?subject=${sec.code}`}>{sec.label}</Link>)}
             </div>
-            <Link href={`/${t.key}`} className="track-go">
-              {count ? `${t.name} practice tests` : `About ${t.name} practice`} <Arrow s={14} />
+            <Link href={`/${x.key}`} className="track-go">
+              {ar ? (count ? `امتحانات ${x.name}` : `اعرف أكثر عن ${x.name}`) : count ? `${x.name} practice tests` : `About ${x.name} practice`} <Arrow s={14} />
             </Link>
           </article>
         );
@@ -164,10 +173,10 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
   <div className="wrap">
     <div className="sec-head rv">
       <div>
-        <div className="eyebrow">The exam library</div>
-        <h2 className="h">Pick an exam. <span className="serif">Start in one click.</span></h2>
+        <div className="eyebrow">{t("The exam library")}</div>
+        <h2 className="h">{t("Pick an exam.")} <span className="serif">{t("Start in one click.")}</span></h2>
       </div>
-      <p>Each card shows the subject, how long it takes and whether it&apos;s free. Each dot on a card is one question.</p>
+      <p>{t("Each card shows the subject, how long it takes and whether it's free. Each dot on a card is one question.")}</p>
     </div>
     <ExamShelf exams={exams} />
     <div className="unlock-wrap">
@@ -175,10 +184,10 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
     </div>
     <div className="shelf-foot rv">
       <div className="legend">
-        <span><span className="access free">FREE</span> with a free account</span>
-        <span><span className="access pro">PRO</span> with a membership</span>
+        <span><span className="access free">{t("FREE")}</span> {t("with a free account")}</span>
+        <span><span className="access pro">PRO</span> {t("with a membership")}</span>
       </div>
-      <Link href="/exams" className="link">Open the full library →</Link>
+      <Link href="/exams" className="link">{t("Open the full library →")}</Link>
     </div>
   </div>
 </section>
@@ -187,21 +196,21 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="sec" id="system">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="yellow" rotate={4} className="note-head" doodle="check">Wrong answers = free lessons</StickyNote>
+      <StickyNote color="yellow" rotate={4} className="note-head" doodle="check">{t("Wrong answers = free lessons")}</StickyNote>
       <div>
-        <div className="eyebrow">Study system</div>
-        <h2 className="h">Everything you need <span className="serif">to reach your score.</span></h2>
+        <div className="eyebrow">{t("Study system")}</div>
+        <h2 className="h">{t("Everything you need")} <span className="serif">{t("to reach your score.")}</span></h2>
       </div>
-      <p>Built around how students actually improve: practise under real conditions, see what went wrong, fix it.</p>
+      <p>{t("Built around how students actually improve: practise under real conditions, see what went wrong, fix it.")}</p>
     </div>
-    <p className="swipe-hint" aria-hidden="true">Swipe to see more →</p>
+    <p className="swipe-hint" aria-hidden="true">{t("Swipe to see more →")}</p>
     <div className="sys-grid">
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7M8 11h5"/></svg></span><h4>A question bank that keeps growing</h4><p>Hundreds of questions from full papers, with new exams added every month.</p></div>
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span><h4>Full, timed practice tests</h4><p>The real timer, module breaks and layout. When time runs out, your test is submitted.</p></div>
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg></span><h4>Explanations for every answer</h4><p>Not just the right letter. See why it&apos;s right and where the other options go wrong.</p></div>
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h4>Progress you can actually see</h4><p>Every attempt is saved with its score, so you can compare this month with last month.</p></div>
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span><h4>Scored by official topics</h4><p>Your weakest topic is named after every test, so you know exactly what to practise next.</p></div>
-      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><h4>Built for EST, SAT and ACT</h4><p>One account and one dashboard for every exam you&apos;re preparing for.</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5V5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7M8 11h5"/></svg></span><h4>{t("A question bank that keeps growing")}</h4><p>{t("Hundreds of questions from full papers, with new exams added every month.")}</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span><h4>{t("Full, timed practice tests")}</h4><p>{t("The real timer, module breaks and layout. When time runs out, your test is submitted.")}</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg></span><h4>{t("Explanations for every answer")}</h4><p>{t("Not just the right letter. See why it's right and where the other options go wrong.")}</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span><h4>{t("Progress you can actually see")}</h4><p>{t("Every attempt is saved with its score, so you can compare this month with last month.")}</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span><h4>{t("Scored by official topics")}</h4><p>{t("Your weakest topic is named after every test, so you know exactly what to practise next.")}</p></div>
+      <div className="par rv"><span className="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><h4>{t("Built for EST, SAT and ACT")}</h4><p>{t("One account and one dashboard for every exam you're preparing for.")}</p></div>
     </div>
   </div>
 </section>
@@ -210,15 +219,15 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="sec tint" id="results">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="pink" rotate={-3} className="note-head" doodle="check">Weakest topic = fastest points</StickyNote>
+      <StickyNote color="pink" rotate={-3} className="note-head" doodle="check">{t("Weakest topic = fastest points")}</StickyNote>
       <div>
-        <div className="eyebrow">Your results</div>
-        <h2 className="h">Know exactly <span className="serif">what to fix</span> next.</h2>
+        <div className="eyebrow">{t("Your results")}</div>
+        <h2 className="h">{t("Know exactly")} <span className="serif">{t("what to fix")}</span> {t("next.")}</h2>
       </div>
-      <p>Every test is scored by topic, with a worked explanation for every question.</p>
+      <p>{t("Every test is scored by topic, with a worked explanation for every question.")}</p>
     </div>
     <div className="results-grid">
-      <div className="report rv" id="report">
+      <div className="report rv" id="report" dir="ltr">
         <span className="sample">SAMPLE RESULT</span>
         <div className="score-row">
           <div className="score-big">41<small>/50</small></div>
@@ -234,9 +243,9 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
         <div className="next"><span className="ic"><svg width="18" height="18" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M8 3l4 4-4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></span><div><b>Up next: Geometry and Trigonometry practice</b><span>Your weakest topic, so this is where your fastest gains are.</span></div></div>
       </div>
       <div className="points">
-        <div className="point rv"><span className="n">i.</span><div><h4>A score out of 800</h4><p>Every section gets an estimated scaled score, so you can track it the way the real exam reports it.</p></div></div>
-        <div className="point rv"><span className="n">ii.</span><div><h4>Review every question</h4><p>Step through your mistakes one by one, with the passage, the right answer and the explanation.</p></div></div>
-        <div className="point rv"><span className="n">iii.</span><div><h4>Retake and climb</h4><p>Take a new test, compare it with the last one, and keep closing the gap to your target score.</p></div></div>
+        <div className="point rv"><span className="n">i.</span><div><h4>{t("A score out of 800")}</h4><p>{t("Every section gets an estimated scaled score, so you can track it the way the real exam reports it.")}</p></div></div>
+        <div className="point rv"><span className="n">ii.</span><div><h4>{t("Review every question")}</h4><p>{t("Step through your mistakes one by one, with the passage, the right answer and the explanation.")}</p></div></div>
+        <div className="point rv"><span className="n">iii.</span><div><h4>{t("Retake and climb")}</h4><p>{t("Take a new test, compare it with the last one, and keep closing the gap to your target score.")}</p></div></div>
       </div>
     </div>
   </div>
@@ -248,8 +257,8 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
     <div className="sec-head rv">
       {note ? <StickyNote color="blue" rotate={5} className="note-head" doodle="heart">{note}</StickyNote> : null}
       <div>
-        <div className="eyebrow">Membership</div>
-        <h2 className="h">Simple, <span className="serif">honest</span> pricing.</h2>
+        <div className="eyebrow">{t("Membership")}</div>
+        <h2 className="h">{t("Simple,")} <span className="serif">{t("honest")}</span> {t("pricing.")}</h2>
         {offer ? <p className="mt-4">{pricingIntro}</p> : null}
       </div>
       {offer ? <SaleOffer {...offer} /> : <p>{pricingIntro}</p>}
@@ -259,53 +268,53 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
       <PlanTabs
         initial={Math.max(0, plans.findIndex((p) => p.is_featured))}
         tabs={plans.map((p) => {
-          const pitch = planPitch(p, monthly);
+          const pitch = planPitch(p, monthly, t);
           return {
-            label: p.name,
-            sub: pitch.perMonth ? `${formatPrice(pitch.perMonth, p.currency)}/mo` : formatPrice(pitch.price, p.currency),
-            badge: pitch.featured ? "★ Recommended" : pitch.save > 0 ? `−${pitch.save}%` : undefined,
+            label: t(p.name),
+            sub: pitch.perMonth ? t("{price}/mo", { price: formatPrice(pitch.perMonth, p.currency, t.lang) }) : formatPrice(pitch.price, p.currency, t.lang),
+            badge: pitch.featured ? t("★ Recommended") : pitch.save > 0 ? `−${pitch.save}%` : undefined,
           };
         })}
       >
         {plans.map((p) => {
-          const pitch = planPitch(p, monthly);
+          const pitch = planPitch(p, monthly, t);
           return (
             <div key={p.id} className={`plan rv${pitch.featured ? " pro" : ""}`}>
-              {pitch.featured ? <span className="ribbon">★ Recommended</span> : null}
+              {pitch.featured ? <span className="ribbon">{t("★ Recommended")}</span> : null}
               <div className="top">
-                <h3 className="h">{p.name}</h3>
-                {pitch.save > 0 ? <span className={`save${pitch.regular ? " hot" : ""}`}>{pitch.regular ? `🔥 −${pitch.save}%` : `SAVE ${pitch.save}%`}</span> : null}
+                <h3 className="h">{t(p.name)}</h3>
+                {pitch.save > 0 ? <span className={`save${pitch.regular ? " hot" : ""}`}>{pitch.regular ? `🔥 −${pitch.save}%` : ar ? t("Save {n}%", { n: pitch.save }) : `SAVE ${pitch.save}%`}</span> : null}
               </div>
               <p className="hook">{pitch.hook}</p>
-              {pitch.saleEndsAt ? <span className="deal-tag">Limited-time offer</span> : null}
+              {pitch.saleEndsAt ? <span className="deal-tag">{t("Limited-time offer")}</span> : null}
               <div className={`price${pitch.regular ? " deal" : ""}`}>
-                {pitch.regular ? <i className="was"><s>{formatPrice(pitch.regular, p.currency)}</s></i> : null}
-                <b>{formatPrice(pitch.price, p.currency)}</b>
+                {pitch.regular ? <i className="was"><s>{formatPrice(pitch.regular, p.currency, t.lang)}</s></i> : null}
+                <b>{formatPrice(pitch.price, p.currency, t.lang)}</b>
                 <span>/ {pitch.period}</span>
-                {pitch.saved ? <em className="saved">You save {formatPrice(pitch.saved, p.currency)}</em> : null}
+                {pitch.saved ? <em className="saved">{t("You save {price}", { price: formatPrice(pitch.saved, p.currency, t.lang) })}</em> : null}
               </div>
               <p className="per">
-                {pitch.perMonth ? <>Just <b>{formatPrice(pitch.perMonth, p.currency)}</b> a month</> : planNote(p, pitch)}
-                {pitch.perDay ? <> · less than {pitch.perDay} EGP a day</> : null}
+                {pitch.perMonth ? ar ? <><b>{formatPrice(pitch.perMonth, p.currency, t.lang)}</b> بس في الشهر</> : <>Just <b>{formatPrice(pitch.perMonth, p.currency, t.lang)}</b> a month</> : planNote(p, pitch, t)}
+                {pitch.perDay ? <> · {t("less than {price} a day", { price: egpText(pitch.perDay, t) })}</> : null}
               </p>
               <Link href={`/checkout/${p.code}`} className={`btn ${pitch.featured ? "btn-blue" : "btn-ink"}`}>{pitch.cta} <Arrow s={16} /></Link>
-              <ul>{p.features.map((f) => <li key={f}>{f}</li>)}</ul>
+              <ul>{p.features.map((f) => <li key={f}>{t(f)}</li>)}</ul>
             </div>
           );
         })}
       </PlanTabs>
       <div className="assure rv">
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>Pay with InstaPay or Vodafone Cash</span>
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Access unlocks once we confirm your payment</span>
-        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>{PAYMENT_TERMS}</span>
-        <a href={FREE_START_HREF}>Not ready? Take a free exam first →</a>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>{t("Pay with InstaPay or Vodafone Cash")}</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>{t("Access unlocks once we confirm your payment")}</span>
+        <span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>{t(PAYMENT_TERMS)}</span>
+        <a href={localizeHref(t.lang, FREE_START_HREF)}>{t("Not ready? Take a free exam first →")}</a>
       </div>
       </>
     ) : (
       <div className="plan rv">
-        <h3 className="h">Free exams are open now</h3>
-        <p className="tl">Create a free account to take every exam marked Free.</p>
-        <Link href="/sign-up" className="btn btn-ink">Create free account</Link>
+        <h3 className="h">{t("Free exams are open now")}</h3>
+        <p className="tl">{t("Create a free account to take every exam marked Free.")}</p>
+        <Link href="/sign-up" className="btn btn-ink">{t("Create free account")}</Link>
       </div>
     )}
   </div>
@@ -322,10 +331,10 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
         </div>
       </div>
       <div className="quotes">
-        {TESTIMONIALS.map((t) => (
-          <figure key={t.name} className="quote rv">
-            <blockquote>&ldquo;{t.quote}&rdquo;</blockquote>
-            <figcaption><b>{t.name}</b><span>{t.detail}</span></figcaption>
+        {TESTIMONIALS.map((x) => (
+          <figure key={x.name} className="quote rv">
+            <blockquote>&ldquo;{x.quote}&rdquo;</blockquote>
+            <figcaption><b>{x.name}</b><span>{x.detail}</span></figcaption>
           </figure>
         ))}
       </div>
@@ -338,8 +347,8 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
   <div className="wrap">
     <div className="faq-wrap">
       <div className="side rv">
-        <h2 className="h">Questions students and parents ask</h2>
-        <p>Something else? Message us and a person will reply.</p>
+        <h2 className="h">{t("Questions students and parents ask")}</h2>
+        <p>{t("Something else? Message us and a person will reply.")}</p>
       </div>
       <div className="rv">
         {faqs.map((f, i) => (
@@ -353,12 +362,12 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="final">
   <svg className="ghost" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth=".35" /><circle cx="16" cy="16" r="9.5" fill="none" stroke="currentColor" strokeWidth=".35" /><circle cx="16" cy="16" r="5" fill="none" stroke="currentColor" strokeWidth=".35" /><circle cx="16" cy="16" r="1.4" fill="currentColor" /></svg>
   <div className="wrap">
-    <h2 className="h rv">Ready to hit<br /><span className="serif">your target score?</span></h2>
+    <h2 className="h rv">{t("Ready to hit")}<br /><span className="serif">{t("your target score?")}</span></h2>
     <div className="row rv">
-      <p>Create your free account, explore the exam library and take your first practice test today.</p>
+      <p>{t("Create your free account, explore the exam library and take your first practice test today.")}</p>
       <div className="final-ctas">
-        <Link href="/sign-up" className="btn btn-white">Start learning <Arrow s={16} /></Link>
-        <a href="#pricing" className="btn btn-ghost-white">View plans</a>
+        <Link href="/sign-up" className="btn btn-white">{t("Start learning")} <Arrow s={16} /></Link>
+        <a href="#pricing" className="btn btn-ghost-white">{t("View plans")}</a>
       </div>
     </div>
   </div>
@@ -368,15 +377,15 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <section className="sec" id="contact">
   <div className="wrap">
     <div className="sec-head rv">
-      <StickyNote color="green" rotate={-5} className="note-head" doodle="heart">Stuck? Real humans reply!</StickyNote>
+      <StickyNote color="green" rotate={-5} className="note-head" doodle="heart">{t("Stuck? Real humans reply!")}</StickyNote>
       <div>
-        <div className="eyebrow">Support</div>
-        <h2 className="h">Need help? <span className="serif">We&apos;re one message away.</span></h2>
+        <div className="eyebrow">{t("Support")}</div>
+        <h2 className="h">{t("Need help?")} <span className="serif">{t("We're one message away.")}</span></h2>
       </div>
     </div>
     <div className="rv grid gap-4 md:grid-cols-2">
       <a
-        href={`https://wa.me/${PAYMENT.whatsapp}?text=${encodeURIComponent("Hi TargetScore, I have a question.")}`}
+        href={`https://wa.me/${PAYMENT.whatsapp}?text=${encodeURIComponent(t("Hi TargetScore, I have a question."))}`}
         target="_blank"
         rel="noreferrer"
         className="group flex flex-col gap-5 rounded-3xl border border-[#e3e8f2] bg-white p-5 text-[#0a0f1c] shadow-[0_18px_40px_-30px_rgba(10,15,28,.45)] transition hover:-translate-y-1 hover:border-[#25d366] sm:p-7"
@@ -387,12 +396,12 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
           </span>
           <span className="min-w-0">
             <span className="block text-lg font-bold tracking-tight">WhatsApp</span>
-            <span className="block text-sm text-[#5b6478]">Quickest way to reach us</span>
+            <span className="block text-sm text-[#5b6478]">{t("Quickest way to reach us")}</span>
           </span>
         </span>
-        <span className="block whitespace-nowrap text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">0111 565 5645</span>
+        <span dir="ltr" className="block whitespace-nowrap rtl:text-end text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">0111 565 5645</span>
         <span className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#0b7d43] group-hover:bg-[#096437] text-base font-semibold text-white transition">
-          Start a chat <Arrow s={16} />
+          {t("Start a chat")} <Arrow s={16} />
         </span>
       </a>
       <a
@@ -404,13 +413,13 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
           </span>
           <span className="min-w-0">
-            <span className="block text-lg font-bold tracking-tight">Email</span>
-            <span className="block text-sm text-[#5b6478]">For longer questions</span>
+            <span className="block text-lg font-bold tracking-tight">{t("Email")}</span>
+            <span className="block text-sm text-[#5b6478]">{t("For longer questions")}</span>
           </span>
         </span>
-        <span className="block whitespace-nowrap text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">{CONTACT.email}</span>
+        <span dir="ltr" className="block whitespace-nowrap rtl:text-end text-[clamp(1rem,5.2vw,1.5rem)] font-bold tracking-tight tabular-nums">{CONTACT.email}</span>
         <span className="flex h-12 items-center justify-center gap-2 rounded-full bg-[#1559ed] group-hover:bg-[#1048c4] text-base font-semibold text-white transition">
-          Send an email <Arrow s={16} />
+          {t("Send an email")} <Arrow s={16} />
         </span>
       </a>
     </div>
@@ -424,25 +433,26 @@ export function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Plan[] }
 <footer>
   <div className="wrap">
     <div className="foot-top">
-      <div><Logo href="/" tone="paper" /><p>{brand.short} Practise under real test conditions and reach your target score.</p></div>
-      <div><h6>Practice</h6><Link href="/est">EST practice tests</Link><Link href="/sat">SAT practice tests</Link><Link href="/act">ACT practice tests</Link><Link href="/exams?access=free">Free exams</Link></div>
-      <div><h6>Platform</h6><Link href="/exams">Exam library</Link><Link href="/pricing">Pricing</Link><a href="#contact">Contact</a><Link href="/dashboard">My account</Link></div>
-      <div><h6>Account</h6><Link href="/sign-in">Log in</Link><Link href="/sign-up">Create account</Link></div>
+      <div><Logo href="/" tone="paper" /><p>{t(brand.short)} {t("Practise under real test conditions and reach your target score.")}</p></div>
+      <div><h6>{t("Practice")}</h6><Link href="/est">{t("EST practice tests")}</Link><Link href="/sat">{t("SAT practice tests")}</Link><Link href="/act">{t("ACT practice tests")}</Link><Link href="/exams?access=free">{t("Free exams")}</Link></div>
+      <div><h6>{t("Platform")}</h6><Link href="/exams">{t("Exam library")}</Link><Link href="/pricing">{t("Pricing")}</Link><a href="#contact">{t("Contact")}</a><Link href="/dashboard">{t("My account")}</Link></div>
+      <div><h6>{t("Account")}</h6><Link href="/sign-in">{t("Log in")}</Link><Link href="/sign-up">{t("Create account")}</Link></div>
     </div>
     <div className="wordmark" aria-hidden="true">Target<b>Score</b></div>
-    <div className="legal"><span>© 2026 TargetScore. All rights reserved.</span><span>Independent practice platform, not affiliated with or endorsed by the EST, SAT or ACT organisers. SAT® is a trademark of the College Board; ACT® is a trademark of ACT, Inc.</span></div>
+    <div className="legal"><span>© 2026 TargetScore. {t("All rights reserved.")}</span><span>{t("TargetScore is an independent preparation platform and is not affiliated with or endorsed by the EST, SAT or ACT organisers. SAT® is a trademark of the College Board; ACT® is a trademark of ACT, Inc.")}</span></div>
   </div>
 </footer>
       <JsonLd
         data={[
           {
             "@type": "WebPage",
-            "@id": `${absoluteUrl("/")}#webpage`,
-            url: absoluteUrl("/"),
-            name: "TargetScore: American Diploma EST, SAT & ACT Practice Tests",
+            "@id": `${absoluteUrl(localizeHref(t.lang, "/"))}#webpage`,
+            url: absoluteUrl(localizeHref(t.lang, "/")),
+            name: t("TargetScore: American Diploma EST, SAT & ACT Practice Tests"),
+            inLanguage: t.lang,
             isPartOf: { "@id": SITE_ID },
             about: { "@id": ORG_ID },
-            description: brand.description,
+            description: t(brand.description),
           },
           {
             "@type": "WebApplication",
