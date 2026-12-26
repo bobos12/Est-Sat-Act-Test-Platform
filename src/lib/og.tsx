@@ -9,10 +9,10 @@ export function ogCard({ eyebrow, title, subtitle }: { eyebrow: string; title: s
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "72px 80px", background: "#0A0F1C", color: "#fff", fontFamily: "sans-serif" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <svg width="64" height="64" viewBox="0 0 32 32">
-            <circle cx="14" cy="18" r="11" fill="none" stroke="#6AA4FF" strokeWidth="3" />
-            <circle cx="14" cy="18" r="4.25" fill="#6AA4FF" />
-            <path d="M14 18 26.5 5.5" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
-            <path d="M23.2 3.6v5.2h5.2" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M21.18 4.74A12.4 12.4 0 1 0 27.26 10.82" fill="none" stroke="#6AA4FF" strokeWidth="2.6" />
+            <path d="M19.46 9.57A7.3 7.3 0 1 0 22.43 12.54" fill="none" stroke="#6AA4FF" strokeWidth="2.6" />
+            <circle cx="16" cy="16" r="3.3" fill="#6AA4FF" />
+            <path d="M16 16L17.45 13.21L23.81 6.84L25.16 8.19L18.79 14.55ZM23.04 8.33L23.04 4.37L27 0.41L27 4.37ZM23.67 8.96L27.63 8.96L31.59 5L27.63 5Z" fill="#fff" stroke="#fff" strokeWidth="0.5" strokeLinejoin="round" />
           </svg>
           <div style={{ display: "flex", fontSize: 44, fontWeight: 700, letterSpacing: -1.5 }}>
             Target<span style={{ color: "#6AA4FF" }}>Score</span>
