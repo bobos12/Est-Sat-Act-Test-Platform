@@ -399,4 +399,13 @@ export const ar: Record<string, string> = {
   "The timer starts as soon as you press Start. Take it like the real test. When you finish, you'll get your score out of 800 and an explanation for every question.": "الوقت يبدأ بمجرد ما تضغط ابدأ. حله كأنه الامتحان الحقيقي. ولما تخلص، تشوف درجتك من 800 وشرح لكل سؤال.",
   "The timer starts as soon as you press Start. Take it like the real test. When you finish, you'll get your score out of 800 and how many you got right.": "الوقت يبدأ بمجرد ما تضغط ابدأ. حله كأنه الامتحان الحقيقي. ولما تخلص، تشوف درجتك من 800 وعدد إجاباتك الصحيحة.",
   "Goal 700": "الهدف 700",
+  "Your seat is reserved.": "مكانك محجوز.",
+  "Entry is free.": "والدخول مجاني.",
+  "Pick an exam and start right away. All you need is a free account, no card.": "اختار امتحان وابدأ على طول. كل اللي تحتاجه حساب مجاني، وبدون بطاقة.",
+  "Find your level in {m} minutes or less": "اعرف مستواك في {m} دقيقة أو أقل",
+  "Or take a full exam, timed like test day": "أو جرّب امتحان كامل بوقت الامتحان الحقيقي",
+  "See all free exams": "شوف كل الامتحانات المجانية",
+  "Start now": "ابدأ الآن",
+  "minutes": "دقيقة",
+  "FREE": "مجاني",
 };

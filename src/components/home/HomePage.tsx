@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { GraphPaper } from "./GraphPaper";
 import { TryQuestion } from "./TryQuestion";
 import { ExamShelf } from "./ExamShelf";
+import { FreeExams } from "./FreeExams";
 import { RevealOnScroll } from "./Reveal";
 import { StickyNote } from "./StickyNote";
 import { UnlockBanner } from "@/components/site/unlock-banner";
@@ -127,6 +128,8 @@ export async function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Pl
 </section>
 
 <div className="ticker" dir="ltr" aria-hidden="true"><div className="ticker-track">{[...TOPICS, ...TOPICS].map((topic, i) => <span key={i}>{topic}</span>)}</div></div>
+
+<FreeExams exams={exams} />
 
 {/* TRACKS */}
 <section className="sec" id="tracks">

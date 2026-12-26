@@ -147,6 +147,47 @@ html{scroll-behavior:smooth}
 .sec-head p{max-width:400px;color:var(--ink-2)}
 .tint{background:var(--bg)}
 
+/* free exams: entry tickets */
+.free-sec{background:var(--blue);color:#fff}
+.free-sec .eyebrow,.free-sec .sec-head p{color:#E0E9FF}
+.free-sec .h .serif{color:#fff}
+.free-group+.free-group{margin-top:44px}
+.free-group h3{font-weight:600;font-size:20px;letter-spacing:-.015em;margin-bottom:16px}
+.tickets{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.tickets.short{grid-template-columns:repeat(4,1fr)}
+.ticket{--cut:11px;--stub:76px;display:flex;flex-direction:column;color:var(--ink);filter:drop-shadow(0 14px 18px rgba(10,26,58,.22))}
+.ticket.rv.in{transition:opacity .8s var(--ease),transform .3s var(--ease)}
+.ticket.rv.in:hover{transform:translateY(-5px)}
+.ticket-main,.ticket-stub{background:#fff}
+.ticket-main{flex:1;display:flex;flex-direction:column;padding:20px 20px 18px;border-radius:20px 20px 0 0;
+  -webkit-mask:radial-gradient(circle var(--cut) at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle var(--cut) at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat;
+  mask:radial-gradient(circle var(--cut) at 0 100%,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle var(--cut) at 100% 100%,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.ticket-stub{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;height:var(--stub);padding:0 20px;border-radius:0 0 20px 20px;
+  -webkit-mask:radial-gradient(circle var(--cut) at 0 0,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle var(--cut) at 100% 0,#0000 98%,#000) 100% 0/51% 100% no-repeat;
+  mask:radial-gradient(circle var(--cut) at 0 0,#0000 98%,#000) 0 0/51% 100% no-repeat,radial-gradient(circle var(--cut) at 100% 0,#0000 98%,#000) 100% 0/51% 100% no-repeat}
+.ticket-stub:before{content:"";position:absolute;top:-1px;inset-inline:18px;border-top:2px dashed var(--line-2)}
+.ticket-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13.5px;font-weight:600}
+.ticket-subj{color:var(--ink-2)}
+.ticket-free{padding:2px 10px;border-radius:999px;background:var(--ok-soft);color:#0B7D43;font-weight:700;font-size:12.5px}
+.ticket h4{font-weight:650;font-stretch:90%;font-size:21px;line-height:1.2;letter-spacing:-.02em;margin:14px 0 12px}
+.ticket-meta{display:inline-flex;align-items:center;gap:7px;margin-top:auto;font-size:14.5px;color:var(--ink-2)}
+.ticket-meta svg{width:15px;height:15px}
+.ticket-time{font-size:14px;color:var(--ink-2);white-space:nowrap}
+.ticket-time b{font-size:28px;font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.ticket-go{display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:12px;background:var(--blue);color:#fff;font-weight:650;font-size:14.5px;white-space:nowrap;transition:background .2s}
+.ticket:hover .ticket-go{background:var(--blue-ink)}
+.ticket-all{display:flex;align-items:center;justify-content:center;gap:10px;min-height:120px;padding:20px;border-radius:20px;border:2px dashed rgba(255,255,255,.55);font-weight:650;font-size:18px;text-align:center;transition:background .2s,border-color .2s}
+.ticket-all:hover{background:rgba(255,255,255,.1);border-color:#fff}
+.free-sec a:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:20px}
+@media (max-width:1100px){.tickets,.tickets.short{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){
+  .free-group+.free-group{margin-top:26px}
+  .free-group h3{font-size:18px;text-align:center;margin-bottom:4px}
+  .tickets,.tickets.short{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;margin:0 -16px;padding:12px 9vw 30px;scroll-padding-inline:9vw;scrollbar-width:none}
+  .tickets::-webkit-scrollbar{display:none}
+  .tickets>*{flex:0 0 76vw;scroll-snap-align:center}
+}
+
 /* shelf */
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
 .chip{display:inline-flex;align-items:center;gap:9px;padding-block:9px;padding-inline:11px 15px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:600;font-size:15px;color:var(--ink-2);transition:all .2s var(--ease)}
