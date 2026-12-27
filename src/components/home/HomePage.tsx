@@ -155,7 +155,6 @@ export async function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Pl
             <div className="logo-tile">
               <Image src={x.logo.src} alt={`${x.name} logo`} width={x.logo.w} height={x.logo.h} className="logo-img" />
             </div>
-            <h3 className="h">{x.name}{ar ? null : <> <span className="serif">prep</span></>}</h3>
             <p className="fmt">{t(x.format)}</p>
             <p>{t(x.blurb)}</p>
             <div className="chips">

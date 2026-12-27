@@ -12,8 +12,6 @@ export async function UnlockBanner({ locked, compact = false }: { locked: Locked
   if (!locked.length) return null;
   const questions = locked.reduce((n, e) => n + e.questions, 0);
   const hours = Math.round(locked.reduce((n, e) => n + e.minutes, 0) / 6) / 10;
-  const shown = locked.slice(0, compact ? 3 : 4);
-  const more = locked.length - shown.length;
 
   return (
     <section className="relative overflow-hidden rounded-[28px] bg-ink-950 text-paper shadow-[0_30px_70px_-30px_rgba(21,89,237,.55)] ring-1 ring-white/10">
@@ -37,16 +35,6 @@ export async function UnlockBanner({ locked, compact = false }: { locked: Locked
           <p className="mt-4 hidden max-w-xl sm:block text-[0.9375rem] leading-relaxed text-ink-300">
             {t("Every official paper is different. The more full, timed mocks you take, the fewer surprises on exam day, and the faster you find the topics that cost you points.")}
           </p>
-
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {shown.map((e, i) => (
-              <li key={e.title} className={`${i >= 2 ? "hidden sm:flex" : "flex"} items-center gap-1.5 min-w-0 max-w-full rounded-xl bg-white/[0.07] px-3 py-2 text-sm ring-1 ring-inset ring-white/10`}>
-                <span aria-hidden>🔒</span>
-                <span className="min-w-0 max-w-[16rem] truncate">{e.title}</span>
-              </li>
-            ))}
-            {locked.length > 2 ? <li className={`${more > 0 ? "flex" : "flex sm:hidden"} items-center rounded-xl bg-white/[0.07] px-3 py-2 text-sm text-ink-300 ring-1 ring-inset ring-white/10`}>+<span className="sm:hidden">{locked.length - 2}</span><span className="hidden sm:inline">{more}</span>&nbsp;{t("more")}</li> : null}
-          </ul>
 
           {!compact ? (
             <dl className="mt-6 hidden sm:grid max-w-md grid-cols-3 gap-2 sm:gap-3">
