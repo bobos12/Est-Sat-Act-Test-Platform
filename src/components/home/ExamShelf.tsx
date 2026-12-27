@@ -5,14 +5,14 @@ import { localizeHref } from "@/lib/i18n/config";
 import { SUBJECTS, TRACK_OF, examHref, type ShelfExam } from "@/lib/exam-catalog";
 import { Arrow, Bubbles, Clock } from "./Icons";
 
-const FILTERS: { k: string; label: string; f: (e: ShelfExam) => boolean }[] = [
-  { k: "all", label: "All exams", f: () => true },
-  { k: "free", label: "Free", f: (e) => e.access === "free" },
-  { k: "math", label: "EST I Math", f: (e) => e.subject === "math" },
-  { k: "lit", label: "EST I Literacy", f: (e) => e.subject === "lit" },
-  { k: "est2", label: "EST II", f: (e) => ["m1", "m2", "bio", "chem"].includes(e.subject) },
-  { k: "sat", label: "SAT", f: (e) => TRACK_OF[e.subject] === "sat" },
-  { k: "act", label: "ACT", f: (e) => TRACK_OF[e.subject] === "act" },
+const FILTERS: { k: string; label: string; href: string; f: (e: ShelfExam) => boolean }[] = [
+  { k: "all", label: "All exams", href: "/exams", f: () => true },
+  { k: "free", label: "Free", href: "/exams?show=free", f: (e) => e.access === "free" },
+  { k: "math", label: "EST I Math", href: "/exams?subject=est1-math", f: (e) => e.subject === "math" },
+  { k: "lit", label: "EST I Literacy", href: "/exams?subject=est1-literacy", f: (e) => e.subject === "lit" },
+  { k: "est2", label: "EST II", href: "/exams?track=est", f: (e) => ["m1", "m2", "bio", "chem"].includes(e.subject) },
+  { k: "sat", label: "SAT", href: "/exams?track=sat", f: (e) => TRACK_OF[e.subject] === "sat" },
+  { k: "act", label: "ACT", href: "/exams?track=act", f: (e) => TRACK_OF[e.subject] === "act" },
 ];
 
 const css = (vars: Record<string, string | number>) => vars as React.CSSProperties;
@@ -118,13 +118,12 @@ function ExamCard({ e }: { e: ShelfExam }) {
   );
 }
 
-/** Two rows of cards on the homepage; the rest open with "Show all". */
+/** Two rows of cards on the homepage; "Show all" opens the library. */
 const SHOWN = 6;
 
 export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
   const t = useT();
   const [k, setK] = useState("all");
-  const [all, setAll] = useState(false);
   const F = FILTERS.find((f) => f.k === k)!;
   const open = useMemo(() => featuredOrder(exams.filter((e) => e.access !== "soon" && F.f(e))), [exams, F]);
   const soon = useMemo(() => exams.filter((e) => e.access === "soon" && F.f(e)), [exams, F]);
@@ -133,36 +132,25 @@ export function ExamShelf({ exams }: { exams: ShelfExam[] }) {
     <>
       <div className="filters" role="toolbar" aria-label={t("Filter exams")}>
         {FILTERS.map((f) => (
-          <button key={f.k} className="chip" aria-pressed={k === f.k} onClick={() => { setK(f.k); setAll(false); }}>
+          <button key={f.k} className="chip" aria-pressed={k === f.k} onClick={() => setK(f.k)}>
             <i />{t(f.label)}<span className="ct">{exams.filter(f.f).length}</span>
           </button>
         ))}
       </div>
       {open.length > 1 && <p className="swipe-hint" aria-hidden="true">{t("Swipe to see more →")}</p>}
       {open.length > 0 && (
-        <div className={`shelf-box${!all && open.length > SHOWN ? " clipped" : ""}`}>
-          <div className="shelf">{(all ? open : open.slice(0, SHOWN)).map((e) => <ExamCard key={e.id} e={e} />)}</div>
+        <div className={`shelf-box${open.length > SHOWN ? " clipped" : ""}`}>
+          <div className="shelf">{open.slice(0, SHOWN).map((e) => <ExamCard key={e.id} e={e} />)}</div>
         </div>
       )}
       {open.length > SHOWN ? (
         <div className="shelf-more">
-          {all ? (
-            <button type="button" className="btn btn-line" onClick={() => setAll(false)} aria-expanded>
-              {t("Show fewer")}
-            </button>
-          ) : (
-            <>
-              <button type="button" className="btn btn-blue more-btn" onClick={() => setAll(true)} aria-expanded={false}>
-                <span className="more-count">+{open.length - SHOWN}</span> {t("Show all {n} exams", { n: open.length })}
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                  <path d="M6 9l6 6 6-6" />
-                </svg>
-              </button>
-              <p className="more-sub">
-                {t("{list} and more, ready to start", { list: [...new Set(open.slice(SHOWN).map((e) => SUBJECTS[e.subject].label.split(" · ")[0]))].join(" · ") })}
-              </p>
-            </>
-          )}
+          <a className="btn btn-blue more-btn" href={localizeHref(t.lang, F.href)}>
+            <span className="more-count">+{open.length - SHOWN}</span> {t("Show all {n} exams", { n: open.length })} <Arrow s={16} />
+          </a>
+          <p className="more-sub">
+            {t("{list} and more, ready to start", { list: [...new Set(open.slice(SHOWN).map((e) => SUBJECTS[e.subject].label.split(" · ")[0]))].join(" · ") })}
+          </p>
         </div>
       ) : null}
       {soon.length > 0 && (
