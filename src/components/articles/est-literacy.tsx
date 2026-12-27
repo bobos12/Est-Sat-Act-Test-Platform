@@ -153,7 +153,7 @@ export function EstLiteracy() {
         />
       </section>
 
-      <Try text="ابدأ الخطة من الخطوة الأولى: امتحان EST Literacy مجاني، وبعده تعرف درجتك في كل مهارة." href="/exams?access=free" label="شوف الامتحانات المجانية" />
+      <Try text="ابدأ الخطة من الخطوة الأولى: امتحان EST Literacy مجاني بالوقت، وبعده تعرف درجتك." href="/exams?access=free" label="شوف الامتحانات المجانية" />
 
       <p>وممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو تقرأ <Link href="/articles/est-math">إزاي تذاكر EST Math</Link> و<Link href="/articles/est-dates">مواعيد EST 2027 والتسجيل</Link>.</p>
     </>

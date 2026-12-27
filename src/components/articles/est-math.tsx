@@ -89,7 +89,7 @@ export function EstMath() {
         <p>وخد معاك الآلة الحاسبة اللي اتدربت عليها. موقع الـ EST بيسمح بالآلة العلمية أو الـ graphing. يوم الامتحان مش وقت تجربة آلة جديدة.</p>
       </section>
 
-      <Try text="ابدأ الخطة من الخطوة الأولى: امتحان EST Math مجاني، وبعده تعرف درجتك في كل موضوع." href="/exams?access=free" label="شوف الامتحانات المجانية" />
+      <Try text="ابدأ الخطة من الخطوة الأولى: امتحان EST Math مجاني بالوقت، وبعده تعرف درجتك." href="/exams?access=free" label="شوف الامتحانات المجانية" />
 
       <p>وممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو تقرأ <Link href="/articles/est-literacy">إزاي تذاكر EST Literacy</Link> و<Link href="/articles/est-dates">مواعيد EST 2027 والتسجيل</Link>.</p>
     </>
