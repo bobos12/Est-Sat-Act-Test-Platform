@@ -28,7 +28,7 @@ export async function UnlockBanner({ locked, compact = false }: { locked: Locked
             <span className="h-1.5 w-1.5 rounded-full bg-[#F6C877] motion-safe:animate-pulse" />
             {t("You're only seeing part of the library")}
           </span>
-          <h2 className="mt-4 font-display text-[1.75rem] leading-[1.12] sm:text-4xl">
+          <h2 className="mt-4 font-display text-[1.75rem] leading-[1.12] rtl:leading-[1.65]! sm:text-4xl">
             {t.lang === "ar" ? `${t.n(locked.length, "exam")} مقفول أمامك.` : `${locked.length} full ${locked.length === 1 ? "exam is" : "exams are"} locked.`}
             <span className="block text-sky">{t("That's {n} you haven't practised.", { n: t.n(questions, "question") })}</span>
           </h2>
