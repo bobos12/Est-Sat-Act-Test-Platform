@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { brand } from "@/lib/brand";
-import { localizeHref, type Lang } from "@/lib/i18n/config";
+import { isArabicOnly, localizeHref, type Lang } from "@/lib/i18n/config";
 import { CONTACT } from "@/lib/marketing";
 
 export const absoluteUrl = (path = "/") => new URL(path, brand.url).toString();
@@ -19,26 +19,29 @@ type PageSeo = {
   noindex?: boolean;
   /** Share card in public/og (one per language). */
   card?: "home" | "est" | "sat" | "act";
+  /** Set on articles: when it was published and last updated. */
+  article?: { published: string; updated: string };
 };
 
 /** Complete per-page metadata: canonical, robots, Open Graph and X card. */
 /**
  * Metadata merges shallowly, so a page that sets `openGraph` must name its image too: the site-wide card by default.
  */
-export function pageMetadata({ title, description, path, absoluteTitle, noindex, card = "home" }: PageSeo, lang: Lang = "en"): Metadata {
+export function pageMetadata({ title, description, path, absoluteTitle, noindex, card = "home", article }: PageSeo, lang: Lang = "en"): Metadata {
   const url = localizeHref(lang, path);
   const fullTitle = absoluteTitle ? title : `${title} | ${brand.name}`;
+  const oneLanguage = isArabicOnly(path);
   const images = [{ url: `/og/${card}-${lang}.png`, width: 1200, height: 630, alt: fullTitle }];
   return {
     title: absoluteTitle ? { absolute: title } : title,
     description,
-    alternates: { canonical: url, languages: { ar: localizeHref("ar", path), en: localizeHref("en", path), "x-default": path } },
+    alternates: { canonical: url, languages: oneLanguage ? undefined : { ar: localizeHref("ar", path), en: localizeHref("en", path), "x-default": path } },
     robots: noindex ? { index: false, follow: true } : undefined,
     openGraph: {
-      type: "website",
+      ...(article ? { type: "article" as const, publishedTime: article.published, modifiedTime: article.updated } : { type: "website" as const }),
       siteName: brand.name,
       locale: lang === "ar" ? "ar_EG" : "en_US",
-      alternateLocale: lang === "ar" ? "en_US" : "ar_EG",
+      alternateLocale: oneLanguage ? undefined : lang === "ar" ? "en_US" : "ar_EG",
       url,
       title: fullTitle,
       description,

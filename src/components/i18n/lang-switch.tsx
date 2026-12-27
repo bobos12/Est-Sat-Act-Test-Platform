@@ -1,7 +1,7 @@
 "use client";
 
 import type { MouseEvent } from "react";
-import { isEnglishOnly, splitLang } from "@/lib/i18n/config";
+import { isArabicOnly, isEnglishOnly, splitLang } from "@/lib/i18n/config";
 import { useT } from "./provider";
 
 /** "عربي" / "English": the same page in the other language. */
@@ -17,7 +17,7 @@ export function LangSwitch({ className, full }: { className?: string; full?: boo
     qs.set("lang", to);
     // A full load on purpose: the two languages have separate root layouts.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    location.assign(`${isEnglishOnly(path) ? "/dashboard" : path}?${qs}${location.hash}`);
+    location.assign(`${isEnglishOnly(path) ? "/dashboard" : isArabicOnly(path) ? "/" : path}?${qs}${location.hash}`);
   };
   return (
     <a href={to === "ar" ? "/?lang=ar" : "/en"} hrefLang={to} lang={to} onClick={go} className={className}>

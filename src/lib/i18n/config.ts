@@ -12,16 +12,20 @@ export const LANG_COOKIE = "ts_lang";
 const ENGLISH_ONLY = /^\/(admin|exam|results|practice|two-step|api|auth|media)(\/|$)/;
 export const isEnglishOnly = (path: string) => ENGLISH_ONLY.test(path);
 
+/** Written in Arabic only: one address, no /en version. */
+const ARABIC_ONLY = /^\/articles(\/|$)/;
+export const isArabicOnly = (path: string) => ARABIC_ONLY.test(path);
+
 /** "/en/exams" → { lang: "en", path: "/exams" }; "/exams" → { lang: null, path: "/exams" }. */
 export function splitLang(pathname: string): { lang: Lang | null; path: string } {
   const m = /^\/(en|ar)(\/.*)?$/.exec(pathname);
   return m ? { lang: m[1] as Lang, path: m[2] || "/" } : { lang: null, path: pathname };
 }
 
-/** The same internal link in the given language. External, hash and English-only links are left alone. */
+/** The same internal link in the given language. External, hash and one-language links are left alone. */
 export function localizeHref(lang: Lang, href: string) {
   if (lang === DEFAULT_LANG || !href.startsWith("/") || href.startsWith("//")) return href;
   const [, path, rest] = /^([^?#]*)(.*)$/.exec(href)!;
-  if (isEnglishOnly(path) || splitLang(path).lang) return href;
+  if (isEnglishOnly(path) || isArabicOnly(path) || splitLang(path).lang) return href;
   return `/${lang}${path === "/" ? "" : path}${rest}`;
 }

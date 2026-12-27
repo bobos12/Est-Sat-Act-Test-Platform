@@ -45,7 +45,7 @@ export async function SiteFooter() {
           <div key={col.title}>
             <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-ink-500">{t(col.title)}</h2>
             <ul className="mt-4 space-y-2.5">
-              {col.links.map((l) => (
+              {[...col.links, ...(col.title === "Platform" && t.lang === "ar" ? [{ href: "/articles", label: "Articles" }] : [])].map((l) => (
                 <li key={l.label}>
                   <Link href={l.href} className="text-sm text-ink-700 hover:text-ink-950">
                     {t(l.label)}

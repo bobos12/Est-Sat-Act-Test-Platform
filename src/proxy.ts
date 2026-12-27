@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { DEVICE_COOKIE } from "@/lib/device";
-import { DEFAULT_LANG, isEnglishOnly, isLang, LANG_COOKIE, localizeHref, splitLang, type Lang } from "@/lib/i18n/config";
+import { DEFAULT_LANG, isArabicOnly, isEnglishOnly, isLang, LANG_COOKIE, localizeHref, splitLang, type Lang } from "@/lib/i18n/config";
 import { updateSession } from "@/lib/supabase/proxy-session";
 
 // Optimistic gate only: real authorization happens in server code and RLS.
@@ -33,9 +33,9 @@ export async function proxy(request: NextRequest) {
     const qs = new URLSearchParams(searchParams);
     qs.delete("lang");
     move = { to: `${localizeHref(asked, path)}${qs.size ? `?${qs}` : ""}`, save: asked };
-  } else if (reading && (prefix === DEFAULT_LANG || (prefix && !isPage))) {
+  } else if (reading && (prefix === DEFAULT_LANG || (prefix && (!isPage || isArabicOnly(path))))) {
     move = { to: `${path}${search}`, permanent: true };
-  } else if (reading && !prefix && isPage && saved !== DEFAULT_LANG) {
+  } else if (reading && !prefix && isPage && !isArabicOnly(path) && saved !== DEFAULT_LANG) {
     move = { to: `${localizeHref(saved, path)}${search}` };
   }
   if (move) {

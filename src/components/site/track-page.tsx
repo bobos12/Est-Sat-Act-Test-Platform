@@ -7,6 +7,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { localizeHref } from "@/lib/i18n/config";
 import type { Track } from "@/lib/exam-catalog";
 import { breadcrumbs, faqPage, absoluteUrl, JsonLd, ORG_ID, pageMetadata, SITE_ID } from "@/lib/seo";
+import { ArticleCards } from "@/components/articles/cards";
+import { ARTICLES } from "@/lib/articles";
 import { getTrackCounts, getTrackGroups, trackContent, TRACK_CONTENT } from "@/lib/tracks";
 import { ShowMoreList } from "@/components/site/show-more-list";
 
@@ -121,6 +123,13 @@ export async function TrackPage({ track }: { track: Track }) {
           ))}
         </div>
       </section>
+
+      {t.lang === "ar" && ARTICLES.some((a) => a.tracks.includes(track)) ? (
+        <section aria-labelledby="articles" className="mt-16">
+          <h2 id="articles" className="text-2xl font-semibold text-ink-950">مقالات تساعدك</h2>
+          <ArticleCards articles={ARTICLES.filter((a) => a.tracks.includes(track))} />
+        </section>
+      ) : null}
 
       <section aria-labelledby="more" className="mt-16">
         <h2 id="more" className="text-sm font-semibold uppercase tracking-[0.14em] text-ink-500">{t("Preparing for another exam?")}</h2>

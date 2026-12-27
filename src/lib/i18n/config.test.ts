@@ -8,6 +8,7 @@ test("Arabic is the plain address, English is under /en, shared pages have one a
   assert.equal(localizeHref("en", "/"), "/en");
   assert.equal(localizeHref("en", "/en/exams"), "/en/exams");
   assert.equal(localizeHref("en", "/results/1"), "/results/1");
+  assert.equal(localizeHref("en", "/articles/est-math"), "/articles/est-math");
   assert.deepEqual(splitLang("/en/exams"), { lang: "en", path: "/exams" });
   assert.deepEqual(splitLang("/exams"), { lang: null, path: "/exams" });
 });

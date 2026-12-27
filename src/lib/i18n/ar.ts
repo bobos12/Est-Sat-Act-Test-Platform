@@ -86,6 +86,7 @@ export const ar: Record<string, string> = {
   "Free exams": "امتحانات مجانية",
   "Platform": "الموقع",
   "Exam library": "مكتبة الامتحانات",
+  "Articles": "المقالات",
   "Account": "الحساب",
   "Support": "الدعم",
   "All rights reserved.": "كل الحقوق محفوظة.",

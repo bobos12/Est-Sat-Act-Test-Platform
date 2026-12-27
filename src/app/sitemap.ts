@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getPublishedExams } from "@/lib/catalog";
+import { ARTICLES } from "@/lib/articles";
 import { getTrackCounts } from "@/lib/tracks";
 import { localizeHref } from "@/lib/i18n/config";
 import { absoluteUrl } from "@/lib/seo";
@@ -21,9 +22,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...exams.map((e) => ({ url: absoluteUrl(`/exams/${e.slug}`), lastModified: e.updated_at, changeFrequency: "monthly" as const, priority: 0.6 })),
   ];
   // Each page once per language, both listing the pair so search engines show the right one.
-  return pages.flatMap((p) => {
+  const translated = pages.flatMap((p) => {
     const path = new URL(p.url).pathname;
     const languages = { ar: absoluteUrl(localizeHref("ar", path)), en: absoluteUrl(localizeHref("en", path)), "x-default": p.url };
     return [languages.ar, languages.en].map((url) => ({ ...p, url, alternates: { languages } }));
   });
+  // Articles are in Arabic only.
+  const updated = ARTICLES.map((a) => a.updated).sort().at(-1);
+  return [
+    ...translated,
+    { url: absoluteUrl("/articles"), lastModified: updated, changeFrequency: "weekly", priority: 0.6 },
+    ...ARTICLES.map((a) => ({ url: absoluteUrl(`/articles/${a.slug}`), lastModified: a.updated, changeFrequency: "monthly" as const, priority: 0.7 })),
+  ];
 }

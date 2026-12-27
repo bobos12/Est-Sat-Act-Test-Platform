@@ -438,7 +438,7 @@ export async function HomePage({ exams, plans }: { exams: ShelfExam[]; plans: Pl
     <div className="foot-top">
       <div><Logo href="/" tone="paper" /><p>{t(brand.short)} {t("Practise under real test conditions and reach your target score.")}</p></div>
       <div><h6>{t("Practice")}</h6><Link href="/est">{t("EST practice tests")}</Link><Link href="/sat">{t("SAT practice tests")}</Link><Link href="/act">{t("ACT practice tests")}</Link><Link href="/exams?access=free">{t("Free exams")}</Link></div>
-      <div><h6>{t("Platform")}</h6><Link href="/exams">{t("Exam library")}</Link><Link href="/pricing">{t("Pricing")}</Link><a href="#contact">{t("Contact")}</a><Link href="/dashboard">{t("My account")}</Link></div>
+      <div><h6>{t("Platform")}</h6><Link href="/exams">{t("Exam library")}</Link><Link href="/pricing">{t("Pricing")}</Link>{ar ? <Link href="/articles">{t("Articles")}</Link> : null}<a href="#contact">{t("Contact")}</a><Link href="/dashboard">{t("My account")}</Link></div>
       <div><h6>{t("Account")}</h6><Link href="/sign-in">{t("Log in")}</Link><Link href="/sign-up">{t("Create account")}</Link></div>
     </div>
     <div className="wordmark" aria-hidden="true">Target<b>Score</b></div>
