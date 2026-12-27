@@ -81,7 +81,7 @@ export function EstOrSat() {
 
       <Try text="لسه محتار؟ حل امتحان EST مجاني بالوقت، وبعده جرب SAT، وقارن درجتك." href="/exams?access=free" label="شوف الامتحانات المجانية" />
 
-      <p>وكمان ممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو <Link href="/sat">كل امتحانات SAT</Link>، أو تقرأ <Link href="/articles/est-math">إزاي تذاكر EST Math</Link>.</p>
+      <p>وكمان ممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو <Link href="/sat">كل امتحانات SAT</Link>، أو تقرأ <Link href="/articles/est-math">إزاي تذاكر EST Math</Link> و<Link href="/articles/est-literacy">إزاي تذاكر EST Literacy</Link>.</p>
     </>
   );
 }

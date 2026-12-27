@@ -28,13 +28,15 @@ export function Table({ head, rows }: { head: string[]; rows: ReactNode[][] }) {
 }
 
 /** A practice question in English, as in the exam, with its solution in Arabic. */
-export function Example({ topic, question, choices, children }: { topic: string; question: string; choices: string[]; children: ReactNode }) {
+export function Example({ topic, passage, question, choices, children }: { topic: string; passage?: ReactNode; question: ReactNode; choices: string[]; children: ReactNode }) {
+  const long = choices.some((c) => c.length > 16);
   return (
     <div className="mt-5 rounded-[var(--radius-lg)] bg-white p-5 ring-1 ring-line">
       <div dir="ltr" lang="en" className="text-left">
         <p className="text-sm font-semibold text-mark-600">{topic}</p>
+        {passage && <p className="mt-2 [&_u]:font-medium [&_u]:text-ink-950 [&_u]:underline-offset-4">{passage}</p>}
         <p className="mt-2 text-ink-950">{question}</p>
-        <ol className="mt-3 grid list-none! grid-cols-2 gap-x-6 gap-y-1 ps-0! sm:grid-cols-4">
+        <ol className={`mt-3 grid list-none! gap-x-6 gap-y-1 ps-0! ${long ? "" : "grid-cols-2 sm:grid-cols-4"}`}>
           {choices.map((c, i) => (
             <li key={c}>{"ABCD"[i]}) {c}</li>
           ))}

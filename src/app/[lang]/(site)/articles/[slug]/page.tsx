@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import { EstDates, EstDatesSources } from "@/components/articles/est-dates";
+import { EstLiteracy, EstLiteracySources } from "@/components/articles/est-literacy";
 import { EstMath, EstMathSources } from "@/components/articles/est-math";
 import { EstOrSat, EstOrSatSources } from "@/components/articles/est-or-sat";
 import Link from "@/components/i18n/link";
@@ -11,6 +12,7 @@ import { dateLocale } from "@/lib/i18n/translate";
 import { absoluteUrl, breadcrumbs, faqPage, JsonLd, ORG_ID, pageMetadata, SITE_ID } from "@/lib/seo";
 
 const BODIES: Record<string, { Body: ComponentType; Sources: ComponentType }> = {
+  "est-literacy": { Body: EstLiteracy, Sources: EstLiteracySources },
   "est-dates": { Body: EstDates, Sources: EstDatesSources },
   "est-or-sat": { Body: EstOrSat, Sources: EstOrSatSources },
   "est-math": { Body: EstMath, Sources: EstMathSources },
