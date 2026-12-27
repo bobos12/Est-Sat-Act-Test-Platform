@@ -91,7 +91,7 @@ export function EstMath() {
 
       <Try text="ابدأ الخطة من الخطوة الأولى: امتحان EST Math مجاني، وبعده تعرف درجتك في كل موضوع." href="/exams?access=free" label="شوف الامتحانات المجانية" />
 
-      <p>وممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو تقرأ <Link href="/articles/est-or-sat">EST ولا SAT؟</Link> وفيه مواعيد 2027.</p>
+      <p>وممكن تشوف <Link href="/est">كل امتحانات EST</Link>، أو تقرأ <Link href="/articles/est-dates">مواعيد EST 2027 والتسجيل</Link>.</p>
     </>
   );
 }

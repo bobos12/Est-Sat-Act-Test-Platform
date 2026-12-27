@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
+import { EstDates, EstDatesSources } from "@/components/articles/est-dates";
 import { EstMath, EstMathSources } from "@/components/articles/est-math";
 import { EstOrSat, EstOrSatSources } from "@/components/articles/est-or-sat";
 import Link from "@/components/i18n/link";
@@ -10,6 +11,7 @@ import { dateLocale } from "@/lib/i18n/translate";
 import { absoluteUrl, breadcrumbs, faqPage, JsonLd, ORG_ID, pageMetadata, SITE_ID } from "@/lib/seo";
 
 const BODIES: Record<string, { Body: ComponentType; Sources: ComponentType }> = {
+  "est-dates": { Body: EstDates, Sources: EstDatesSources },
   "est-or-sat": { Body: EstOrSat, Sources: EstOrSatSources },
   "est-math": { Body: EstMath, Sources: EstMathSources },
 };
@@ -40,7 +42,7 @@ export default async function ArticlePage({ params }: PageProps<"/[lang]/article
       </nav>
       <h1 className="mt-6 font-display text-3xl font-medium leading-tight text-ink-950 sm:text-5xl sm:leading-tight">{a.title}</h1>
       <p className="mt-4 text-sm text-ink-500">فريق TargetScore · آخر تحديث <time dateTime={a.updated}>{updated}</time> · {a.minutes} دقائق قراءة</p>
-      <div className="mt-10 space-y-12 leading-loose text-ink-700 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-ink-950 [&_li]:ps-1 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:ps-5 [&_p_a]:font-medium [&_p_a]:text-mark-600 [&_p_a:hover]:underline [&_section>p]:mt-4 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:ps-5 [&_ul_a]:text-mark-600 [&_ul_a:hover]:underline">
+      <div className="mt-10 space-y-12 leading-loose text-ink-700 [&_h2]:text-2xl [&_h2]:font-semibold [&_h2]:text-ink-950 [&_li]:ps-1 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:ps-5 [&_p_a]:font-medium [&_p_a]:text-mark-600 [&_p_a:hover]:underline [&_section>p]:mt-4 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:ps-5 [&_li_a]:text-mark-600 [&_li_a:hover]:underline">
         <Body />
         <section>
           <h2>أسئلة شائعة</h2>

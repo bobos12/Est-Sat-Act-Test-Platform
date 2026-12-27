@@ -74,20 +74,9 @@ export function EstOrSat() {
       </section>
 
       <section>
-        <h2>مواعيد EST في 2027</h2>
-        <p>المواعيد دي من التقويم المنشور على موقع الـ EST الرسمي:</p>
-        <Table
-          head={["الدورة", "آخر يوم للتسجيل", "EST I", "EST II"]}
-          rows={[
-            ["يناير", "4 يناير", "29 يناير", "30 يناير"],
-            ["مارس", "22 فبراير", "19 مارس", "20 مارس"],
-            ["مايو", "12 أبريل", "7 مايو", "8 مايو"],
-            ["يوليو", "14 يونيو", "9 يوليو", "10 يوليو"],
-            ["أكتوبر", "13 سبتمبر", "8 أكتوبر", "9 أكتوبر"],
-            ["ديسمبر", "8 نوفمبر", "3 ديسمبر", "4 ديسمبر"],
-          ]}
-        />
-        <p>اتأكد من الموعد على <a href="https://egypt.estests.com/" target="_blank" rel="noreferrer">موقع EST مصر</a> وقت التسجيل. أما مواعيد الـ SAT فهتلاقيها على حسابك في College Board، واحجز بدري لأن الأماكن بتخلص.</p>
+        <h2>المواعيد والتسجيل</h2>
+        <p>الـ EST له 6 دورات في 2027، أولها في يناير وآخر يوم لتسجيلها 4 يناير. كل المواعيد والأسعار والخطوات في <Link href="/articles/est-dates">مواعيد امتحان EST 2027 والتسجيل</Link>.</p>
+        <p>أما مواعيد الـ SAT فهتلاقيها على حسابك في College Board، واحجز بدري لأن الأماكن بتخلص.</p>
       </section>
 
       <Try text="لسه محتار؟ حل امتحان EST مجاني بالوقت، وبعده جرب SAT، وقارن درجتك." href="/exams?access=free" label="شوف الامتحانات المجانية" />
@@ -101,7 +90,6 @@ export const EstOrSatSources = () => (
   <Sources
     items={[
       { label: "الأسئلة الشائعة على موقع EST مصر", href: "https://egypt.estests.com/faqs" },
-      { label: "تقويم امتحانات EST لسنة 2027", href: "https://www.estests.com/" },
       { label: "College Board: رجوع الـ SAT لمصر", href: "https://allaccess.collegeboard.org/digital-sat-launch-egypt-june-2025" },
       { label: "القاهرة 24: إرسال درجات SAT في تنسيق 2026", href: "https://www.cairo24.com/2480885" },
       { label: "ضوابط قبول الدبلومة الأمريكية في تنسيق 2026", href: "https://www.youlyou.com/26773" },
